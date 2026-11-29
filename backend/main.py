@@ -142,6 +142,10 @@ class ProjetoDados(BaseModel):
 class AtualizacaoStatusInscricao(BaseModel):
     status: Literal["Aprovada", "Recusada"]
 
+class SugestaoVoluntario(BaseModel):
+    titulo: str = Field(min_length=1, max_length=100)
+    descricao: str = Field(min_length=1, max_length=1000)
+
 app = FastAPI(
     title="Orbion API",
     description="API do projeto Orbion",
@@ -1094,6 +1098,129 @@ def inscrever_em_projeto(
             500,
             "Erro interno ao realizar a inscrição."
         )
+
+
+# =====================================================
+# IDEIAS E SUGESTÕES DOS VOLUNTÁRIOS
+# =====================================================
+
+@app.post("/api/perfil/sugestoes", status_code=201)
+def enviar_sugestao(
+    dados: SugestaoVoluntario,
+    credenciais: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db)
+):
+    if not JWT_SECRET_KEY:
+        raise HTTPException(
+            500,
+            "Configuração de autenticação indisponível."
+        )
+
+    if credenciais is None:
+        raise HTTPException(
+            401,
+            "Autenticação necessária.",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+
+    try:
+        payload = jwt.decode(
+            credenciais.credentials,
+            JWT_SECRET_KEY,
+            algorithms=[JWT_ALGORITHM]
+        )
+
+        id_usuario = int(payload["sub"])
+
+    except (jwt.InvalidTokenError, KeyError, TypeError, ValueError):
+        raise HTTPException(
+            401,
+            "Token inválido ou expirado."
+        )
+
+    titulo = dados.titulo.strip()
+    descricao = dados.descricao.strip()
+
+    if not titulo or not descricao:
+        raise HTTPException(
+            400,
+            "Preencha o título e a descrição da sugestão."
+        )
+
+    try:
+        # Verificar voluntário ativo e inscrição aprovada
+        voluntario = db.execute(
+            text("""
+                SELECT v.id_voluntario
+                FROM orbion_v2.usuarios u
+                INNER JOIN orbion_v2.voluntarios v
+                    ON v.id_usuario = u.id_usuario
+                WHERE u.id_usuario = :id_usuario
+                  AND u.ativo = TRUE
+                  AND EXISTS (
+                      SELECT 1
+                      FROM orbion_v2.voluntarios_projetos vp
+                      WHERE vp.id_voluntario = v.id_voluntario
+                        AND vp.status = 'Aprovada'
+                  )
+            """),
+            {"id_usuario": id_usuario}
+        ).mappings().first()
+
+        if voluntario is None:
+            raise HTTPException(
+                403,
+                "É necessário possuir uma inscrição aprovada para enviar sugestões."
+            )
+
+        # Salvar sugestão
+        resultado = db.execute(
+            text("""
+                INSERT INTO orbion_v2.sugestoes_voluntarios (
+                    id_voluntario,
+                    titulo,
+                    descricao
+                )
+                VALUES (
+                    :id_voluntario,
+                    :titulo,
+                    :descricao
+                )
+                RETURNING id_sugestao, data_envio
+            """),
+            {
+                "id_voluntario": voluntario["id_voluntario"],
+                "titulo": titulo,
+                "descricao": descricao
+            }
+        ).mappings().first()
+
+        db.commit()
+
+        return {
+            "mensagem": "Sua sugestão foi enviada com sucesso!",
+            "id_sugestao": resultado["id_sugestao"],
+            "data_envio": resultado["data_envio"]
+        }
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception as erro:
+        db.rollback()
+
+        print(
+            "Erro ao enviar sugestão:",
+            repr(erro),
+            flush=True
+        )
+
+        raise HTTPException(
+            500,
+            "Erro interno ao enviar sua sugestão."
+        )
+
 
 # =====================================================
 # ADMINISTRAÇÃO DE INSCRIÇÕES
