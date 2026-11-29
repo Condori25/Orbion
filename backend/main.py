@@ -919,13 +919,17 @@ def consultar_perfil(
         )
     
 
+
 @app.get("/api/perfil/inscricoes")
 def consultar_inscricoes(
     credenciais: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db)
 ):
     if not JWT_SECRET_KEY:
-        raise HTTPException(500, "Configuração de autenticação indisponível.")
+        raise HTTPException(
+            500,
+            "Configuração de autenticação indisponível."
+        )
 
     if credenciais is None:
         raise HTTPException(
@@ -960,16 +964,29 @@ def consultar_inscricoes(
                     p.data_fim,
                     p.imagem_url,
                     vp.data_inscricao,
-                    vp.status AS status_inscricao
+                    vp.status AS status_inscricao,
+
+                    EXISTS (
+                        SELECT 1
+                        FROM orbion_v2.sugestoes_voluntarios sv
+                        WHERE sv.id_voluntario = vp.id_voluntario
+                          AND sv.id_projeto = vp.id_projeto
+                    ) AS ja_enviou_sugestao
+
                 FROM orbion_v2.voluntarios_projetos vp
+
                 INNER JOIN orbion_v2.voluntarios v
                     ON v.id_voluntario = vp.id_voluntario
+
                 INNER JOIN orbion_v2.usuarios u
                     ON u.id_usuario = v.id_usuario
+
                 INNER JOIN orbion_v2.projetos p
                     ON p.id_projeto = vp.id_projeto
+
                 WHERE u.id_usuario = :id_usuario
                   AND u.ativo = TRUE
+
                 ORDER BY vp.data_inscricao DESC
             """),
             {"id_usuario": id_usuario}
@@ -977,129 +994,19 @@ def consultar_inscricoes(
 
         return [dict(inscricao) for inscricao in resultado]
 
-    except Exception:
+    except Exception as erro:
+        print(
+            "Erro ao consultar inscrições:",
+            repr(erro),
+            flush=True
+        )
+
         raise HTTPException(
             500,
             "Erro ao consultar as inscrições do voluntário."
         )
 
 
-@app.post("/api/projetos/{id_projeto}/inscricao", status_code=201)
-def inscrever_em_projeto(
-    id_projeto: int,
-    credenciais: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-    db: Session = Depends(get_db)
-):
-    if not JWT_SECRET_KEY:
-        raise HTTPException(
-            500,
-            "Configuração de autenticação indisponível."
-        )
-
-    if credenciais is None:
-        raise HTTPException(
-            401,
-            "Faça login para se inscrever em um projeto.",
-            headers={"WWW-Authenticate": "Bearer"}
-        )
-
-    try:
-        payload = jwt.decode(
-            credenciais.credentials,
-            JWT_SECRET_KEY,
-            algorithms=[JWT_ALGORITHM]
-        )
-
-        id_usuario = int(payload["sub"])
-
-    except (jwt.InvalidTokenError, KeyError, TypeError, ValueError):
-        raise HTTPException(
-            401,
-            "Token inválido ou expirado."
-        )
-
-    try:
-        # Identificar o voluntário pela conta autenticada
-        voluntario = db.execute(
-            text("""
-                SELECT v.id_voluntario
-                FROM orbion_v2.usuarios u
-                INNER JOIN orbion_v2.voluntarios v
-                    ON v.id_usuario = u.id_usuario
-                WHERE u.id_usuario = :id_usuario
-                  AND u.ativo = TRUE
-            """),
-            {"id_usuario": id_usuario}
-        ).mappings().first()
-
-        if voluntario is None:
-            raise HTTPException(
-                403,
-                "Sua conta não possui um cadastro de voluntário ativo."
-            )
-
-        # Verificar se o projeto existe
-        projeto = db.execute(
-            text("""
-                SELECT id_projeto
-                FROM orbion_v2.projetos
-                WHERE id_projeto = :id_projeto
-            """),
-            {"id_projeto": id_projeto}
-        ).scalar_one_or_none()
-
-        if projeto is None:
-            raise HTTPException(
-                404,
-                "Projeto não encontrado."
-            )
-
-        # Registrar a inscrição
-        db.execute(
-            text("""
-                INSERT INTO orbion_v2.voluntarios_projetos (
-                    id_voluntario,
-                    id_projeto
-                )
-                VALUES (
-                    :id_voluntario,
-                    :id_projeto
-                )
-            """),
-            {
-                "id_voluntario": voluntario["id_voluntario"],
-                "id_projeto": id_projeto
-            }
-        )
-
-        db.commit()
-
-        return {
-            "mensagem": "Inscrição realizada com sucesso!",
-            "id_projeto": id_projeto,
-            "status": "Pendente"
-        }
-
-    except HTTPException:
-        db.rollback()
-        raise
-
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(
-            409,
-            "Você já possui uma inscrição neste projeto."
-        )
-
-    except Exception as erro:
-        db.rollback()
-        print("Erro ao realizar inscrição:", repr(erro), flush=True)
-
-        raise HTTPException(
-            500,
-            "Erro interno ao realizar a inscrição."
-        )
-
 
 # =====================================================
 # IDEIAS E SUGESTÕES DOS VOLUNTÁRIOS
@@ -1109,6 +1016,7 @@ def inscrever_em_projeto(
 # =====================================================
 # IDEIAS E SUGESTÕES DOS VOLUNTÁRIOS
 # =====================================================
+
 
 @app.post("/api/perfil/sugestoes", status_code=201)
 def enviar_sugestao(
@@ -1172,6 +1080,8 @@ def enviar_sugestao(
                 "Conta de voluntário não encontrada ou desativada."
             )
 
+        id_voluntario = voluntario["id_voluntario"]
+
         # Verificar se o projeto existe
         projeto = db.execute(
             text("""
@@ -1188,7 +1098,7 @@ def enviar_sugestao(
                 "Projeto não encontrado."
             )
 
-        # Verificar aprovação especificamente neste projeto
+        # Verificar aprovação neste projeto
         inscricao = db.execute(
             text("""
                 SELECT id_projeto
@@ -1198,7 +1108,7 @@ def enviar_sugestao(
                   AND status = 'Aprovada'
             """),
             {
-                "id_voluntario": voluntario["id_voluntario"],
+                "id_voluntario": id_voluntario,
                 "id_projeto": dados.id_projeto
             }
         ).mappings().first()
@@ -1209,7 +1119,28 @@ def enviar_sugestao(
                 "Você precisa ter uma inscrição aprovada neste projeto para enviar sugestões."
             )
 
-        # Salvar sugestão vinculada ao voluntário e ao projeto
+        # Impedir mais de uma sugestão por voluntário no projeto
+        sugestao_existente = db.execute(
+            text("""
+                SELECT id_sugestao
+                FROM orbion_v2.sugestoes_voluntarios
+                WHERE id_voluntario = :id_voluntario
+                  AND id_projeto = :id_projeto
+                LIMIT 1
+            """),
+            {
+                "id_voluntario": id_voluntario,
+                "id_projeto": dados.id_projeto
+            }
+        ).scalar_one_or_none()
+
+        if sugestao_existente is not None:
+            raise HTTPException(
+                409,
+                "Você já enviou uma sugestão para este projeto."
+            )
+
+        # Salvar sugestão
         resultado = db.execute(
             text("""
                 INSERT INTO orbion_v2.sugestoes_voluntarios (
@@ -1227,7 +1158,7 @@ def enviar_sugestao(
                 RETURNING id_sugestao, data_envio
             """),
             {
-                "id_voluntario": voluntario["id_voluntario"],
+                "id_voluntario": id_voluntario,
                 "id_projeto": dados.id_projeto,
                 "titulo": titulo,
                 "descricao": descricao
@@ -1247,6 +1178,13 @@ def enviar_sugestao(
         db.rollback()
         raise
 
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            409,
+            "Você já enviou uma sugestão para este projeto."
+        )
+
     except Exception as erro:
         db.rollback()
 
@@ -1260,6 +1198,7 @@ def enviar_sugestao(
             500,
             "Erro interno ao enviar sua sugestão."
         )
+
 
 
 # =====================================================
