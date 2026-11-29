@@ -143,6 +143,7 @@ class AtualizacaoStatusInscricao(BaseModel):
     status: Literal["Aprovada", "Recusada"]
 
 class SugestaoVoluntario(BaseModel):
+    id_projeto: int = Field(gt=0)
     titulo: str = Field(min_length=1, max_length=100)
     descricao: str = Field(min_length=1, max_length=1000)
 
@@ -1104,6 +1105,11 @@ def inscrever_em_projeto(
 # IDEIAS E SUGESTÕES DOS VOLUNTÁRIOS
 # =====================================================
 
+
+# =====================================================
+# IDEIAS E SUGESTÕES DOS VOLUNTÁRIOS
+# =====================================================
+
 @app.post("/api/perfil/sugestoes", status_code=201)
 def enviar_sugestao(
     dados: SugestaoVoluntario,
@@ -1129,7 +1135,6 @@ def enviar_sugestao(
             JWT_SECRET_KEY,
             algorithms=[JWT_ALGORITHM]
         )
-
         id_usuario = int(payload["sub"])
 
     except (jwt.InvalidTokenError, KeyError, TypeError, ValueError):
@@ -1148,7 +1153,7 @@ def enviar_sugestao(
         )
 
     try:
-        # Verificar voluntário ativo e inscrição aprovada
+        # Identificar o voluntário ativo
         voluntario = db.execute(
             text("""
                 SELECT v.id_voluntario
@@ -1157,12 +1162,6 @@ def enviar_sugestao(
                     ON v.id_usuario = u.id_usuario
                 WHERE u.id_usuario = :id_usuario
                   AND u.ativo = TRUE
-                  AND EXISTS (
-                      SELECT 1
-                      FROM orbion_v2.voluntarios_projetos vp
-                      WHERE vp.id_voluntario = v.id_voluntario
-                        AND vp.status = 'Aprovada'
-                  )
             """),
             {"id_usuario": id_usuario}
         ).mappings().first()
@@ -1170,19 +1169,58 @@ def enviar_sugestao(
         if voluntario is None:
             raise HTTPException(
                 403,
-                "É necessário possuir uma inscrição aprovada para enviar sugestões."
+                "Conta de voluntário não encontrada ou desativada."
             )
 
-        # Salvar sugestão
+        # Verificar se o projeto existe
+        projeto = db.execute(
+            text("""
+                SELECT id_projeto
+                FROM orbion_v2.projetos
+                WHERE id_projeto = :id_projeto
+            """),
+            {"id_projeto": dados.id_projeto}
+        ).scalar_one_or_none()
+
+        if projeto is None:
+            raise HTTPException(
+                404,
+                "Projeto não encontrado."
+            )
+
+        # Verificar aprovação especificamente neste projeto
+        inscricao = db.execute(
+            text("""
+                SELECT id_projeto
+                FROM orbion_v2.voluntarios_projetos
+                WHERE id_voluntario = :id_voluntario
+                  AND id_projeto = :id_projeto
+                  AND status = 'Aprovada'
+            """),
+            {
+                "id_voluntario": voluntario["id_voluntario"],
+                "id_projeto": dados.id_projeto
+            }
+        ).mappings().first()
+
+        if inscricao is None:
+            raise HTTPException(
+                403,
+                "Você precisa ter uma inscrição aprovada neste projeto para enviar sugestões."
+            )
+
+        # Salvar sugestão vinculada ao voluntário e ao projeto
         resultado = db.execute(
             text("""
                 INSERT INTO orbion_v2.sugestoes_voluntarios (
                     id_voluntario,
+                    id_projeto,
                     titulo,
                     descricao
                 )
                 VALUES (
                     :id_voluntario,
+                    :id_projeto,
                     :titulo,
                     :descricao
                 )
@@ -1190,6 +1228,7 @@ def enviar_sugestao(
             """),
             {
                 "id_voluntario": voluntario["id_voluntario"],
+                "id_projeto": dados.id_projeto,
                 "titulo": titulo,
                 "descricao": descricao
             }
@@ -1200,6 +1239,7 @@ def enviar_sugestao(
         return {
             "mensagem": "Sua sugestão foi enviada com sucesso!",
             "id_sugestao": resultado["id_sugestao"],
+            "id_projeto": dados.id_projeto,
             "data_envio": resultado["data_envio"]
         }
 
