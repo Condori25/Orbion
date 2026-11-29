@@ -139,7 +139,8 @@ class ProjetoDados(BaseModel):
     metodologia: str | None = None
     resultados_esperados: str | None = None
 
-
+class AtualizacaoStatusInscricao(BaseModel):
+    status: Literal["Aprovada", "Recusada"]
 
 app = FastAPI(
     title="Orbion API",
@@ -1094,7 +1095,136 @@ def inscrever_em_projeto(
             "Erro interno ao realizar a inscrição."
         )
 
+# =====================================================
+# ADMINISTRAÇÃO DE INSCRIÇÕES
+# =====================================================
 
+@app.get("/api/admin/inscricoes")
+def listar_inscricoes_admin(
+    id_projeto: int | None = None,
+    db: Session = Depends(get_db),
+    administrador=Depends(verificar_administrador)
+):
+    try:
+        filtro = ""
+        parametros = {}
+
+        if id_projeto is not None:
+            filtro = "AND proj.id_projeto = :id_projeto"
+            parametros["id_projeto"] = id_projeto
+
+        resultado = db.execute(
+            text(f"""
+                SELECT
+                    vp.id_voluntario,
+                    vp.id_projeto,
+                    pes.nome AS nome_voluntario,
+                    pes.telefone,
+                    u.email,
+                    v.data_nascimento,
+                    proj.titulo AS titulo_projeto,
+                    vp.data_inscricao,
+                    vp.status AS status_inscricao
+                FROM orbion_v2.voluntarios_projetos vp
+                INNER JOIN orbion_v2.voluntarios v
+                    ON v.id_voluntario = vp.id_voluntario
+                INNER JOIN orbion_v2.usuarios u
+                    ON u.id_usuario = v.id_usuario
+                INNER JOIN orbion_v2.pessoas pes
+                    ON pes.id_pessoa = u.id_pessoa
+                INNER JOIN orbion_v2.projetos proj
+                    ON proj.id_projeto = vp.id_projeto
+                WHERE u.ativo = TRUE
+                {filtro}
+                ORDER BY vp.data_inscricao DESC
+            """),
+            parametros
+        ).mappings().all()
+
+        return [dict(inscricao) for inscricao in resultado]
+
+    except Exception as erro:
+        print("Erro ao listar inscrições administrativas:", repr(erro))
+        raise HTTPException(
+            500,
+            "Erro ao consultar as inscrições."
+        )
+
+
+@app.put("/api/admin/inscricoes/{id_projeto}/{id_voluntario}")
+def atualizar_status_inscricao(
+    id_projeto: int,
+    id_voluntario: int,
+    dados: AtualizacaoStatusInscricao,
+    db: Session = Depends(get_db),
+    administrador=Depends(verificar_administrador)
+):
+    try:
+        resultado = db.execute(
+            text("""
+                UPDATE orbion_v2.voluntarios_projetos
+                SET status = :status
+                WHERE id_projeto = :id_projeto
+                  AND id_voluntario = :id_voluntario
+                  AND status = 'Pendente'
+                RETURNING id_projeto, id_voluntario, status
+            """),
+            {
+                "status": dados.status,
+                "id_projeto": id_projeto,
+                "id_voluntario": id_voluntario
+            }
+        ).mappings().first()
+
+        if resultado is None:
+            inscricao = db.execute(
+                text("""
+                    SELECT status
+                    FROM orbion_v2.voluntarios_projetos
+                    WHERE id_projeto = :id_projeto
+                      AND id_voluntario = :id_voluntario
+                """),
+                {
+                    "id_projeto": id_projeto,
+                    "id_voluntario": id_voluntario
+                }
+            ).mappings().first()
+
+            if inscricao is None:
+                raise HTTPException(
+                    404,
+                    "Inscrição não encontrada."
+                )
+
+            raise HTTPException(
+                409,
+                "Esta inscrição já foi analisada."
+            )
+
+        db.commit()
+
+        return {
+            "mensagem": (
+                "Inscrição aprovada com sucesso!"
+                if dados.status == "Aprovada"
+                else "Inscrição recusada com sucesso!"
+            ),
+            "id_projeto": resultado["id_projeto"],
+            "id_voluntario": resultado["id_voluntario"],
+            "status": resultado["status"]
+        }
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception as erro:
+        db.rollback()
+        print("Erro ao atualizar inscrição:", repr(erro))
+        raise HTTPException(
+            500,
+            "Erro ao atualizar o status da inscrição."
+        )
 
 @app.put("/api/perfil")
 def atualizar_perfil(
