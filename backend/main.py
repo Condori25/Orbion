@@ -1739,6 +1739,48 @@ def listar_sugestoes_admin(
             500,
             "Erro ao consultar as sugestões."
         )
+    
+
+@app.get("/api/admin/contatos")
+def listar_contatos_admin(
+    db: Session = Depends(get_db),
+    administrador=Depends(verificar_administrador)
+):
+    try:
+        resultado = db.execute(
+            text("""
+                SELECT
+                    c.id_contato,
+                    c.id_usuario,
+                    c.nome,
+                    c.email,
+                    c.assunto,
+                    c.mensagem,
+                    c.status,
+                    c.criado_em
+                FROM orbion_v2.contatos c
+                ORDER BY c.criado_em DESC
+            """)
+        ).mappings().all()
+
+        return [
+            dict(contato)
+            for contato in resultado
+        ]
+
+    except Exception as erro:
+        print(
+            "Erro ao listar mensagens de contato:",
+            repr(erro),
+            flush=True
+        )
+
+        raise HTTPException(
+            500,
+            "Erro ao consultar as mensagens de contato."
+        )
+
+
 
 @app.put("/api/admin/sugestoes/{id_sugestao}/ler")
 def marcar_sugestao_como_lida(
