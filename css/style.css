@@ -1740,3 +1740,23 @@ body.dark .register-section h2 {
         width: 100%;
     }
 }
+
+/* ===== VALIDAÇÃO VISUAL DE E-MAIL ===== */
+
+#register-form #register-email.email-invalido,
+#register-form #register-email.email-invalido:focus {
+    border: 2px solid #d93025 !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(217, 48, 37, 0.12) !important;
+}
+
+#register-form .email-erro {
+    display: block;
+    color: #d93025;
+    font-size: 0.85rem;
+    margin-top: 5px;
+}
+
+#register-form .email-erro[hidden] {
+    display: none;
+}

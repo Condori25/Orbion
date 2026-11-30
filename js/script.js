@@ -4,6 +4,54 @@ document.addEventListener('DOMContentLoaded', function () {
   /* ===== 0. CONFIGURAÇÃO DA API ===== */
   
   const API_BASE_URL = "https://orbion-api.onrender.com";
+    /* ===== VALIDAÇÃO VISUAL DO E-MAIL ===== */
+    const campoEmailCadastro = document.getElementById('register-email');
+
+    if (campoEmailCadastro) {
+      const formularioEmail = campoEmailCadastro.closest('form');
+  
+      formularioEmail.noValidate = true;
+  
+      const mensagemEmail = document.createElement('small');
+      mensagemEmail.className = 'email-erro';
+      mensagemEmail.textContent = 'E-mail inválido.';
+      mensagemEmail.hidden = true;
+  
+      campoEmailCadastro.insertAdjacentElement('afterend', mensagemEmail);
+  
+      function validarEmailCadastro() {
+        const email = campoEmailCadastro.value.trim();
+  
+        const valido =
+          /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  
+        campoEmailCadastro.classList.toggle('email-invalido', !valido);
+        campoEmailCadastro.setAttribute('aria-invalid', String(!valido));
+        mensagemEmail.hidden = valido;
+  
+        return valido;
+      }
+  
+      campoEmailCadastro.addEventListener('blur', validarEmailCadastro);
+  
+      campoEmailCadastro.addEventListener('input', () => {
+        if (campoEmailCadastro.value.trim() === '') {
+          campoEmailCadastro.classList.remove('email-invalido');
+          campoEmailCadastro.setAttribute('aria-invalid', 'false');
+          mensagemEmail.hidden = true;
+        } else {
+          validarEmailCadastro();
+        }
+      });
+  
+      formularioEmail.addEventListener('submit', (event) => {
+        if (!validarEmailCadastro()) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          campoEmailCadastro.focus();
+        }
+      }, true);
+    }
 
 
   /* ===== 1. TELA DE CARREGAMENTO ===== */
