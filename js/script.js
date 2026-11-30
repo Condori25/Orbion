@@ -203,69 +203,203 @@ if (token) {
   }
 
 
-  /* ===== 4. BUSCA ===== */
-  const searchButton = document.getElementById('search-button');
-  const searchModal = document.getElementById('search-modal');
-  const searchClose = document.getElementById('search-close');
-  const searchInput = document.getElementById('search-input');
-  const searchResults = document.getElementById('search-results');
+ 
+/* ===== 4. BUSCA GERAL DA ORBION ===== */
 
-  const conteudoSite = [
-    { titulo: 'Início', descricao: 'Página principal da Orbion', url: 'index.html', palavras: 'inicio home principal planeta sustentavel' },
-    { titulo: 'Projeto Vida Azul', descricao: 'Preservação dos oceanos 2026-2030', url: 'projetos.html', palavras: 'vida azul oceano mar agua projeto peixes' },
-    { titulo: 'Projeto Vida Verde', descricao: 'Preservação das florestas 2020-2025', url: 'projetos.html', palavras: 'vida verde floresta arvores amazonia projeto' },
-    { titulo: 'Projetos', descricao: 'Conheça todos os nossos projetos', url: 'projetos.html', palavras: 'projetos iniciativas trabalhos' },
-    { titulo: 'Sobre a Orbion', descricao: 'Nossa história e estrutura', url: 'sobre.html', palavras: 'sobre historia estrutura stakeholders 1992 começo empresa' },
-    { titulo: 'Contato', descricao: 'Entre em contato conosco', url: 'contato.html', palavras: 'contato email telefone fale conosco endereco' },
-    { titulo: 'Cadastro', descricao: 'Cadastre-se como voluntário', url: 'cadastro.html', palavras: 'cadastro registrar criar conta voluntario inscrição' },
-    { titulo: 'Login', descricao: 'Acesse sua conta de voluntário', url: 'login.html', palavras: 'login entrar acessar conta senha' },
-    { titulo: 'Meu Perfil', descricao: 'Consulte seus dados e competências', url: 'perfil.html', palavras: 'perfil meus dados voluntario competencias areas interesse' }
-  ];
+const searchButton = document.getElementById('search-button');
+const searchModal = document.getElementById('search-modal');
+const searchClose = document.getElementById('search-close');
+const searchInput = document.getElementById('search-input');
+const searchResults = document.getElementById('search-results');
 
-  function openSearch() {
-    if (!searchModal || !searchInput) return;
+const paginasBusca = [
+  { titulo: 'Início', url: 'index.html' },
+  { titulo: 'Sobre a Orbion', url: 'sobre.html' },
+  { titulo: 'Projetos', url: 'projetos.html' },
+  { titulo: 'Contato', url: 'contato.html' },
+  { titulo: 'Cadastro de voluntário', url: 'cadastro.html' },
+  { titulo: 'Login', url: 'login.html' },
+  ...(usuarioLogado
+    ? [{ titulo: 'Meu Perfil', url: 'perfil.html' }]
+    : []),
+  ...(usuarioAdmin
+    ? [{ titulo: 'Painel Administrativo', url: 'admin-projetos.html' }]
+    : [])
+];
 
-    searchModal.classList.add('open');
-    window.setTimeout(function () {
-      searchInput.focus();
-    }, 100);
+let indiceBusca = [];
+let carregamentoBusca = null;
+let pesquisaAtual = 0;
+
+function normalizarBusca(texto) {
+  return String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+async function carregarIndiceBusca() {
+  if (carregamentoBusca) return carregamentoBusca;
+
+  carregamentoBusca = (async () => {
+    const resultados = [];
+
+    // Indexar o conteúdo das páginas
+    const paginas = await Promise.all(
+      paginasBusca.map(async pagina => {
+        try {
+          const resposta = await fetch(
+            new URL(pagina.url, window.location.href)
+          );
+
+          if (!resposta.ok) return null;
+
+          const html = await resposta.text();
+          const documento = new DOMParser().parseFromString(
+            html,
+            'text/html'
+          );
+
+          documento.querySelectorAll(
+            'script, style, noscript, svg'
+          ).forEach(elemento => elemento.remove());
+
+          return {
+            titulo: pagina.titulo,
+            descricao: 'Conteúdo da página',
+            url: pagina.url,
+            texto: normalizarBusca(
+              documento.body?.textContent || ''
+            )
+          };
+
+        } catch (erro) {
+          console.warn('Não foi possível indexar:', pagina.url);
+          return null;
+        }
+      })
+    );
+
+    resultados.push(...paginas.filter(Boolean));
+
+    // Indexar projetos cadastrados na API
+    try {
+      const resposta = await fetch(`${API_BASE_URL}/api/projetos`);
+
+      if (!resposta.ok) {
+        throw new Error('Erro ao carregar projetos.');
+      }
+
+      const dados = await resposta.json();
+
+      const projetos = Array.isArray(dados)
+        ? dados
+        : dados.projetos || [];
+
+      projetos.forEach(projeto => {
+        const id = projeto.id_projeto ?? projeto.id;
+
+        if (!id) return;
+
+        const titulo = projeto.titulo || 'Projeto sem título';
+
+        const descricao = [
+          projeto.descricao,
+          projeto.objetivos,
+          projeto.publico_alvo,
+          projeto.metodologia,
+          projeto.resultados_esperados,
+          projeto.localidade,
+          projeto.localizacao,
+          projeto.cidade,
+          projeto.estado,
+          projeto.endereco,
+          projeto.municipio
+        ].filter(Boolean).join(' ');
+
+        resultados.push({
+          titulo,
+          descricao: descricao || 'Projeto da Orbion',
+          url: `detalhes-projeto.html?id=${encodeURIComponent(id)}`,
+          texto: normalizarBusca(`${titulo} ${descricao}`)
+        });
+      });
+
+    } catch (erro) {
+      console.error('Erro ao buscar projetos:', erro);
+    }
+
+    indiceBusca = resultados;
+    return indiceBusca;
+  })();
+
+  try {
+    return await carregamentoBusca;
+  } catch (erro) {
+    carregamentoBusca = null;
+    throw erro;
+  }
+}
+
+function openSearch() {
+  if (!searchModal || !searchInput) return;
+
+  searchModal.classList.add('open');
+
+  setTimeout(() => searchInput.focus(), 100);
+}
+
+function closeSearch() {
+  if (!searchModal) return;
+
+  searchModal.classList.remove('open');
+
+  if (searchInput) searchInput.value = '';
+
+  if (searchResults) {
+    searchResults.innerHTML =
+      '<p class="search-hint">Digite para pesquisar no site</p>';
+  }
+}
+
+async function mostrarResultados(termo) {
+  if (!searchResults) return;
+
+  const numeroPesquisa = ++pesquisaAtual;
+  const busca = normalizarBusca(termo);
+
+  if (!busca) {
+    searchResults.innerHTML =
+      '<p class="search-hint">Pesquise páginas, projetos e conteúdos da Orbion</p>';
+    return;
   }
 
-  function closeSearch() {
-    if (!searchModal) return;
+  searchResults.textContent = 'Pesquisando...';
 
-    searchModal.classList.remove('open');
+  try {
+    const indice = await carregarIndiceBusca();
 
-    if (searchInput) {
-      searchInput.value = '';
-      mostrarResultados('');
-    }
-  }
+    if (numeroPesquisa !== pesquisaAtual) return;
 
-  function mostrarResultados(termo) {
-    if (!searchResults) return;
+    const palavras = busca.split(/\s+/).filter(Boolean);
 
-    termo = termo.toLowerCase().trim();
-
-    if (termo === '') {
-      searchResults.innerHTML = '<p class="search-hint">Digite para buscar no site</p>';
-      return;
-    }
-
-    const encontrados = conteudoSite.filter(function (item) {
-      return item.titulo.toLowerCase().includes(termo) ||
-        item.descricao.toLowerCase().includes(termo) ||
-        item.palavras.toLowerCase().includes(termo);
-    });
-
-    if (encontrados.length === 0) {
-      searchResults.textContent = 'Nenhum resultado encontrado para "' + termo + '"';
-      return;
-    }
+    const encontrados = indice.filter(item =>
+      palavras.every(palavra =>
+        normalizarBusca(item.titulo).includes(palavra) ||
+        item.texto.includes(palavra)
+      )
+    );
 
     searchResults.replaceChildren();
 
-    encontrados.forEach(function (item) {
+    if (encontrados.length === 0) {
+      searchResults.textContent =
+        `Nenhum resultado encontrado para "${termo}".`;
+      return;
+    }
+
+    encontrados.slice(0, 15).forEach(item => {
       const link = document.createElement('a');
       link.href = item.url;
       link.className = 'search-result-item';
@@ -274,39 +408,57 @@ if (token) {
       titulo.textContent = item.titulo;
 
       const descricao = document.createElement('span');
-      descricao.textContent = item.descricao;
+      descricao.textContent =
+        item.descricao.length > 110
+          ? item.descricao.slice(0, 110) + '...'
+          : item.descricao;
 
       link.append(titulo, descricao);
       searchResults.appendChild(link);
     });
+
+  } catch (erro) {
+    console.error('Erro na busca:', erro);
+    searchResults.textContent =
+      'Não foi possível realizar a pesquisa. Tente novamente.';
   }
+}
 
-  if (searchButton) searchButton.addEventListener('click', openSearch);
-  if (searchClose) searchClose.addEventListener('click', closeSearch);
+if (searchButton) {
+  searchButton.addEventListener('click', openSearch);
+}
 
-  if (searchInput) {
-    searchInput.addEventListener('input', function () {
-      mostrarResultados(searchInput.value);
-    });
-  }
+if (searchClose) {
+  searchClose.addEventListener('click', closeSearch);
+}
 
-  if (searchModal) {
-    searchModal.addEventListener('click', function (e) {
-      if (e.target === searchModal) closeSearch();
-    });
-  }
-
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-      closeSearch();
-      closeMenu();
-    }
-
-    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-      e.preventDefault();
-      openSearch();
-    }
+if (searchInput) {
+  searchInput.addEventListener('input', function () {
+    mostrarResultados(this.value);
   });
+}
+
+if (searchModal) {
+  searchModal.addEventListener('click', function (evento) {
+    if (evento.target === searchModal) closeSearch();
+  });
+}
+
+document.addEventListener('keydown', function (evento) {
+  if (evento.key === 'Escape') {
+    closeSearch();
+    closeMenu();
+  }
+
+  if (
+    (evento.ctrlKey || evento.metaKey) &&
+    evento.key.toLowerCase() === 'k'
+  ) {
+    evento.preventDefault();
+    openSearch();
+  }
+});
+
 
 
   /* ===== 5. ANIMAÇÃO AO ROLAR ===== */
