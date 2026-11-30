@@ -147,6 +147,10 @@ class SugestaoVoluntario(BaseModel):
     titulo: str = Field(min_length=1, max_length=100)
     descricao: str = Field(min_length=1, max_length=1000)
 
+class AtualizacaoSugestao(BaseModel):
+    titulo: str = Field(min_length=1, max_length=100)
+    descricao: str = Field(min_length=1, max_length=1000)    
+
 app = FastAPI(
     title="Orbion API",
     description="API do projeto Orbion",
@@ -920,6 +924,7 @@ def consultar_perfil(
     
 
 
+
 @app.get("/api/perfil/inscricoes")
 def consultar_inscricoes(
     credenciais: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
@@ -963,15 +968,17 @@ def consultar_inscricoes(
                     p.data_inicio,
                     p.data_fim,
                     p.imagem_url,
+
                     vp.data_inscricao,
                     vp.status AS status_inscricao,
 
-                    EXISTS (
-                        SELECT 1
-                        FROM orbion_v2.sugestoes_voluntarios sv
-                        WHERE sv.id_voluntario = vp.id_voluntario
-                          AND sv.id_projeto = vp.id_projeto
-                    ) AS ja_enviou_sugestao
+                    sv.id_sugestao,
+                    sv.titulo AS titulo_sugestao,
+                    sv.descricao AS descricao_sugestao,
+                    COALESCE(sv.lida, FALSE) AS sugestao_lida,
+                    sv.atualizada_em,
+
+                    (sv.id_sugestao IS NOT NULL) AS ja_enviou_sugestao
 
                 FROM orbion_v2.voluntarios_projetos vp
 
@@ -983,6 +990,10 @@ def consultar_inscricoes(
 
                 INNER JOIN orbion_v2.projetos p
                     ON p.id_projeto = vp.id_projeto
+
+                LEFT JOIN orbion_v2.sugestoes_voluntarios sv
+                    ON sv.id_voluntario = vp.id_voluntario
+                   AND sv.id_projeto = vp.id_projeto
 
                 WHERE u.id_usuario = :id_usuario
                   AND u.ativo = TRUE
@@ -1005,6 +1016,7 @@ def consultar_inscricoes(
             500,
             "Erro ao consultar as inscrições do voluntário."
         )
+
 
 
 
@@ -1197,6 +1209,160 @@ def enviar_sugestao(
         raise HTTPException(
             500,
             "Erro interno ao enviar sua sugestão."
+        )
+
+
+@app.put("/api/perfil/sugestoes/{id_sugestao}")
+def atualizar_sugestao(
+    id_sugestao: int,
+    dados: AtualizacaoSugestao,
+    credenciais: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db)
+):
+    if not JWT_SECRET_KEY:
+        raise HTTPException(
+            500,
+            "Configuração de autenticação indisponível."
+        )
+
+    if credenciais is None:
+        raise HTTPException(
+            401,
+            "Autenticação necessária.",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+
+    try:
+        payload = jwt.decode(
+            credenciais.credentials,
+            JWT_SECRET_KEY,
+            algorithms=[JWT_ALGORITHM]
+        )
+        id_usuario = int(payload["sub"])
+
+    except (jwt.InvalidTokenError, KeyError, TypeError, ValueError):
+        raise HTTPException(
+            401,
+            "Token inválido ou expirado."
+        )
+
+    titulo = dados.titulo.strip()
+    descricao = dados.descricao.strip()
+
+    if not titulo or not descricao:
+        raise HTTPException(
+            400,
+            "Preencha o título e a descrição da sugestão."
+        )
+
+    try:
+        # Identificar o voluntário ativo
+        voluntario = db.execute(
+            text("""
+                SELECT v.id_voluntario
+                FROM orbion_v2.usuarios u
+                INNER JOIN orbion_v2.voluntarios v
+                    ON v.id_usuario = u.id_usuario
+                WHERE u.id_usuario = :id_usuario
+                  AND u.ativo = TRUE
+            """),
+            {"id_usuario": id_usuario}
+        ).mappings().first()
+
+        if voluntario is None:
+            raise HTTPException(
+                403,
+                "Conta de voluntário não encontrada ou desativada."
+            )
+
+        id_voluntario = voluntario["id_voluntario"]
+
+        # Verificar se a sugestão existe e pertence ao voluntário
+        sugestao = db.execute(
+            text("""
+                SELECT
+                    id_sugestao,
+                    id_voluntario,
+                    lida
+                FROM orbion_v2.sugestoes_voluntarios
+                WHERE id_sugestao = :id_sugestao
+            """),
+            {"id_sugestao": id_sugestao}
+        ).mappings().first()
+
+        if sugestao is None:
+            raise HTTPException(
+                404,
+                "Sugestão não encontrada."
+            )
+
+        if sugestao["id_voluntario"] != id_voluntario:
+            raise HTTPException(
+                403,
+                "Você não pode editar esta sugestão."
+            )
+
+        if sugestao["lida"]:
+            raise HTTPException(
+                409,
+                "Esta sugestão já foi marcada como lida e não pode mais ser editada."
+            )
+
+        # Atualizar a sugestão existente
+        resultado = db.execute(
+            text("""
+                UPDATE orbion_v2.sugestoes_voluntarios
+                SET
+                    titulo = :titulo,
+                    descricao = :descricao,
+                    atualizada_em = NOW()
+                WHERE id_sugestao = :id_sugestao
+                  AND id_voluntario = :id_voluntario
+                  AND lida = FALSE
+                RETURNING
+                    id_sugestao,
+                    id_projeto,
+                    titulo,
+                    descricao,
+                    atualizada_em
+            """),
+            {
+                "id_sugestao": id_sugestao,
+                "id_voluntario": id_voluntario,
+                "titulo": titulo,
+                "descricao": descricao
+            }
+        ).mappings().first()
+
+        if resultado is None:
+            raise HTTPException(
+                409,
+                "Não foi possível editar. A sugestão pode ter sido marcada como lida."
+            )
+
+        db.commit()
+
+        return {
+            "mensagem": "Sugestão atualizada com sucesso!",
+            **dict(resultado)
+        }
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception as erro:
+        db.rollback()
+
+        print(
+            "Erro ao atualizar sugestão:",
+            repr(erro),
+            flush=True
+        )
+
+        raise HTTPException(
+            500,
+            "Erro interno ao atualizar sua sugestão."
         )
 
 
