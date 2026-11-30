@@ -195,7 +195,15 @@
                     <input type="text" id="titulo" required>
 
                     <label for="descricao">Descrição</label>
-                    <textarea id="descricao" required></textarea>
+<textarea id="descricao" required></textarea>
+
+<label for="localizacao">Localização do projeto</label>
+<input
+    type="text"
+    id="localizacao"
+    maxlength="255"
+    placeholder="Ex.: São Paulo - SP"
+>
 
                     <label for="data_inicio">Data de início</label>
                     <input type="date" id="data_inicio" required>
@@ -292,6 +300,40 @@
 
     <div id="lista-inscricoes">
         <p>Carregando inscrições...</p>
+    </div>
+
+</div>
+
+
+<!-- RELATÓRIOS DE VOLUNTÁRIOS -->
+<div class="admin-lista-container" id="admin-relatorios">
+
+    <div class="admin-lista-header">
+        <h2>Relatórios de voluntários</h2>
+        <p>Acompanhe os dados gerais de voluntariado e a participação nos projetos.</p>
+    </div>
+
+    <div class="relatorios-resumo">
+
+        <div class="relatorio-card">
+            <h3>Voluntários cadastrados</h3>
+            <strong id="relatorio-total-voluntarios">—</strong>
+        </div>
+
+        <div class="relatorio-card">
+            <h3>Voluntários inscritos</h3>
+            <strong id="relatorio-total-participantes">—</strong>
+        </div>
+
+        <div class="relatorio-card">
+            <h3>Projetos cadastrados</h3>
+            <strong id="relatorio-total-projetos">—</strong>
+        </div>
+
+    </div>
+
+    <div id="relatorio-projetos">
+        <p>Carregando relatórios...</p>
     </div>
 
 </div>

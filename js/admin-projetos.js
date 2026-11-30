@@ -234,6 +234,90 @@ campoGaleria.addEventListener("change", () => {
                 width: 100%;
             }
         }
+
+                /* ==========================================
+           RELATÓRIOS DE VOLUNTÁRIOS
+        ========================================== */
+
+        .relatorios-resumo {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            margin: 25px 0;
+        }
+
+        .relatorio-card {
+            background: #f1f8f0;
+            border: 1px solid #d7e9d4;
+            border-radius: 12px;
+            padding: 22px;
+            text-align: center;
+        }
+
+        .relatorio-card h3 {
+            font-size: 15px;
+            color: #456b40;
+            margin: 0 0 12px;
+        }
+
+        .relatorio-card strong {
+            display: block;
+            font-size: 32px;
+            color: #225318;
+        }
+
+        .relatorio-projeto-card {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+
+        .relatorio-projeto-card h3 {
+            margin: 0 0 15px;
+            color: #225318;
+        }
+
+        .relatorio-indicadores {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .relatorio-indicador {
+            background: #f5f5f5;
+            border-radius: 8px;
+            padding: 13px;
+        }
+
+        .relatorio-indicador span {
+            display: block;
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 7px;
+        }
+
+        .relatorio-indicador strong {
+            font-size: 21px;
+            color: #333;
+        }
+
+        @media (max-width: 700px) {
+            .relatorios-resumo {
+                grid-template-columns: 1fr;
+            }
+
+            .relatorio-indicadores {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 380px) {
+            .relatorio-indicadores {
+                grid-template-columns: 1fr;
+            }
+        }
     `;
 
     document.head.appendChild(estilos);
@@ -550,6 +634,8 @@ async function enviarArquivo(url, arquivo, dadosExtras = {}) {
         document.getElementById("id_projeto").value = projeto.id_projeto;
         document.getElementById("titulo").value = projeto.titulo;
         document.getElementById("descricao").value = projeto.descricao;
+        document.getElementById("localizacao").value =
+        projeto.localizacao || "";
         document.getElementById("data_inicio").value = projeto.data_inicio;
         document.getElementById("data_fim").value = projeto.data_fim || "";
         document.getElementById("status").value = projeto.status;
@@ -717,6 +803,8 @@ async function carregarGaleriaExistente(idProjeto) {
 
             descricao: document.getElementById("descricao").value.trim(),
 
+            localizacao: document.getElementById("localizacao").value.trim() || null,
+
             data_inicio: document.getElementById("data_inicio").value,
 
             data_fim: document.getElementById("data_fim").value || null,
@@ -817,6 +905,8 @@ for (const arquivo of campoGaleria.files) {
 
         document.getElementById("id_projeto").value = "";
 
+        document.getElementById("localizacao").value = "";
+
         tituloFormulario.textContent = "Cadastrar novo projeto";
 
         botaoSalvar.textContent = "Salvar projeto";
@@ -901,6 +991,105 @@ campoGaleria.value = "";
     // ==========================================
     // INICIALIZAÇÃO
     // ==========================================
+
+
+    // ==========================================
+    // RELATÓRIOS DE VOLUNTÁRIOS
+    // ==========================================
+
+    async function carregarRelatorios() {
+
+        const totalVoluntarios = document.getElementById(
+            "relatorio-total-voluntarios"
+        );
+
+        const totalParticipantes = document.getElementById(
+            "relatorio-total-participantes"
+        );
+
+        const totalProjetos = document.getElementById(
+            "relatorio-total-projetos"
+        );
+
+        const listaRelatorios = document.getElementById(
+            "relatorio-projetos"
+        );
+
+        try {
+
+            listaRelatorios.textContent = "Carregando relatórios...";
+
+            const relatorio = await requisicaoAPI(
+                "/api/admin/relatorios"
+            );
+
+            totalVoluntarios.textContent =
+                relatorio.total_voluntarios;
+
+            totalParticipantes.textContent =
+                relatorio.total_participantes;
+
+            totalProjetos.textContent =
+                relatorio.total_projetos;
+
+            listaRelatorios.replaceChildren();
+
+            if (!relatorio.projetos.length) {
+                listaRelatorios.textContent =
+                    "Nenhum projeto encontrado.";
+                return;
+            }
+
+            relatorio.projetos.forEach(projeto => {
+
+                const card = document.createElement("div");
+                card.className = "relatorio-projeto-card";
+
+                const titulo = document.createElement("h3");
+                titulo.textContent = projeto.titulo_projeto;
+
+                const indicadores = document.createElement("div");
+                indicadores.className = "relatorio-indicadores";
+
+                const dados = [
+                    ["Total de inscrições", projeto.total_inscricoes],
+                    ["Pendentes", projeto.pendentes],
+                    ["Aprovadas", projeto.aprovadas],
+                    ["Recusadas", projeto.recusadas]
+                ];
+
+                dados.forEach(([rotulo, valor]) => {
+
+                    const indicador = document.createElement("div");
+                    indicador.className = "relatorio-indicador";
+
+                    const nome = document.createElement("span");
+                    nome.textContent = rotulo;
+
+                    const numero = document.createElement("strong");
+                    numero.textContent = valor;
+
+                    indicador.append(nome, numero);
+                    indicadores.appendChild(indicador);
+                });
+
+                const aprovados = document.createElement("p");
+                aprovados.textContent =
+                    `Voluntários aprovados: ${projeto.voluntarios_aprovados}`;
+
+                card.append(titulo, indicadores, aprovados);
+
+                listaRelatorios.appendChild(card);
+            });
+
+        } catch (erro) {
+
+            console.error("Erro ao carregar relatórios:", erro);
+
+            listaRelatorios.textContent =
+                "Não foi possível carregar os relatórios: " + erro.message;
+        }
+    }
 
 
         // ==========================================
@@ -1297,5 +1486,6 @@ carregarFiltroProjetosSugestoes().then(carregarSugestoes);
 
 
     carregarProjetos();
+    carregarRelatorios();
 
 });

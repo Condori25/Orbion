@@ -138,6 +138,7 @@ class ProjetoDados(BaseModel):
     publico_alvo: str | None = None
     metodologia: str | None = None
     resultados_esperados: str | None = None
+    localizacao: str | None = Field(default=None, max_length=255)
 
 class AtualizacaoStatusInscricao(BaseModel):
     status: Literal["Aprovada", "Recusada"]
@@ -209,7 +210,8 @@ def listar_projetos(db: Session = Depends(get_db)):
                     objetivos,
                     publico_alvo,
                     metodologia,
-                    resultados_esperados
+                    resultados_esperados,
+                    localizacao
                 FROM orbion_v2.projetos
                 ORDER BY data_inicio DESC
             """)
@@ -243,7 +245,8 @@ def cadastrar_projeto(
                     objetivos,
                     publico_alvo,
                     metodologia,
-                    resultados_esperados
+                    resultados_esperados,
+                    localizacao
                 )
                 VALUES (
                     :titulo,
@@ -255,7 +258,8 @@ def cadastrar_projeto(
                     :objetivos,
                     :publico_alvo,
                     :metodologia,
-                    :resultados_esperados
+                    :resultados_esperados,
+                    :localizacao
                 )
                 RETURNING id_projeto
             """),
@@ -304,7 +308,8 @@ def atualizar_projeto(
                     objetivos = :objetivos,
                     publico_alvo = :publico_alvo,
                     metodologia = :metodologia,
-                    resultados_esperados = :resultados_esperados
+                    resultados_esperados = :resultados_esperados,
+                    localizacao = :localizacao
                 WHERE id_projeto = :id_projeto
                 RETURNING id_projeto
             """),

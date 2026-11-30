@@ -96,6 +96,20 @@ document.addEventListener("DOMContentLoaded", async () => {
         // Status
         statusElemento.textContent = projetoAtual.status || "";
 
+        // Localização
+const localizacaoElemento = document.getElementById("projeto-localizacao");
+const separadorLocalizacao = document.getElementById("separador-localizacao");
+
+if (projetoAtual.localizacao) {
+    localizacaoElemento.textContent = projetoAtual.localizacao;
+    localizacaoElemento.hidden = false;
+    separadorLocalizacao.hidden = false;
+} else {
+    localizacaoElemento.hidden = true;
+    separadorLocalizacao.hidden = true;
+}
+
+
         // ==========================================
         // IMAGEM PRINCIPAL
         // ==========================================
