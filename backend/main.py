@@ -1422,6 +1422,61 @@ def listar_inscricoes_admin(
             "Erro ao consultar as inscrições."
         )
 
+@app.get("/api/admin/sugestoes")
+def listar_sugestoes_admin(
+    id_projeto: int | None = None,
+    db: Session = Depends(get_db),
+    administrador=Depends(verificar_administrador)
+):
+    try:
+        filtro = ""
+        parametros = {}
+
+        if id_projeto is not None:
+            filtro = "AND sv.id_projeto = :id_projeto"
+            parametros["id_projeto"] = id_projeto
+
+        resultado = db.execute(
+            text(f"""
+                SELECT
+                    sv.id_sugestao,
+                    sv.id_voluntario,
+                    sv.id_projeto,
+                    sv.titulo,
+                    sv.descricao,
+                    sv.data_envio,
+                    sv.lida,
+                    sv.lida_por_admin,
+                    sv.data_leitura,
+                    sv.atualizada_em,
+                    pes.nome AS nome_voluntario,
+                    u.email,
+                    proj.titulo AS titulo_projeto
+                FROM orbion_v2.sugestoes_voluntarios sv
+                INNER JOIN orbion_v2.voluntarios v
+                    ON v.id_voluntario = sv.id_voluntario
+                INNER JOIN orbion_v2.usuarios u
+                    ON u.id_usuario = v.id_usuario
+                INNER JOIN orbion_v2.pessoas pes
+                    ON pes.id_pessoa = u.id_pessoa
+                INNER JOIN orbion_v2.projetos proj
+                    ON proj.id_projeto = sv.id_projeto
+                WHERE u.ativo = TRUE
+                {filtro}
+                ORDER BY sv.data_envio DESC
+            """),
+            parametros
+        ).mappings().all()
+
+        return [dict(sugestao) for sugestao in resultado]
+
+    except Exception as erro:
+        print("Erro ao listar sugestões administrativas:", repr(erro))
+        raise HTTPException(
+            500,
+            "Erro ao consultar as sugestões."
+        )
+
 
 @app.put("/api/admin/inscricoes/{id_projeto}/{id_voluntario}")
 def atualizar_status_inscricao(
