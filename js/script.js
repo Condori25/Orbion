@@ -7,13 +7,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
   /* ===== 1. TELA DE CARREGAMENTO ===== */
-  const loadingScreen = document.getElementById('loading-screen');
-
-  if (loadingScreen) {
-    window.setTimeout(function () {
-      loadingScreen.classList.add('hidden');
-    }, 2000);
-  }
+  
 
 
   /* ===== 2. MENU LATERAL ===== */
@@ -699,9 +693,7 @@ cadastroMessage.style.color = '#699658';
 
 cadastroForm.reset();
 
-setTimeout(() => {
-  window.location.href = 'login.html';
-}, 2000);
+window.location.href = 'login.html';
 
       } catch (erro) {
         cadastroMessage.textContent = erro.message;

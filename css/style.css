@@ -71,64 +71,7 @@ a {
   height: 100%;
 }
 
-/* ===== TELA DE CARREGAMENTO ===== */
-.loading-screen {
-  position: fixed;
-  inset: 0;
-  background-color: var(--fundo);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-  transition: opacity 0.6s ease, visibility 0.6s ease;
-}
 
-.loading-screen.hidden {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.loading-content {
-  text-align: center;
-}
-
-.loading-logo {
-  animation: float 3s ease-in-out infinite;
-  margin-bottom: 2rem;
-}
-
-.loading-logo .logo-text {
-  font-size: 3.5rem;
-}
-
-.loading-bar-container {
-  width: 250px;
-  height: 6px;
-  background-color: rgba(105, 150, 88, 0.2);
-  border-radius: 10px;
-  overflow: hidden;
-  margin: 0 auto;
-}
-
-.loading-bar {
-  height: 100%;
-  background: linear-gradient(90deg, var(--verde-medio), var(--verde-claro));
-  border-radius: 10px;
-  animation: loading-fill 1.8s ease-in-out forwards;
-}
-
-.loading-text {
-  margin-top: 1rem;
-  color: var(--verde-medio);
-  font-size: 0.9rem;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-}
-
-.leaf-path {
-  transform-origin: bottom center;
-  animation: leaf-sway 2s ease-in-out infinite;
-}
 
 @keyframes loading-fill {
   0% { width: 0%; }
