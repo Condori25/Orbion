@@ -1,6 +1,6 @@
 
 /* =========================================
-   PÁGINA DE DETALHES — ESTILO EDITORIAL
+   PÁGINA DE DETALHES — ORBION
 ========================================= */
 
 .reportagem-container {
@@ -29,7 +29,7 @@
     text-decoration: underline;
 }
 
-/* CABEÇALHO DA REPORTAGEM */
+/* CABEÇALHO */
 
 .reportagem-header {
     max-width: 900px;
@@ -77,7 +77,7 @@
     width: 100%;
     margin: 40px 0;
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: 12px;
     background: var(--card-bg);
 }
 
@@ -88,7 +88,7 @@
     object-fit: cover;
 }
 
-/* GALERIA DE IMAGENS */
+/* GALERIA */
 
 .reportagem-galeria {
     margin: 55px 0;
@@ -113,7 +113,7 @@
     min-width: 0;
     margin: 0;
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: 12px;
     background: var(--card-bg);
 }
 
@@ -136,32 +136,7 @@
     line-height: 1.5;
 }
 
-body.dark .reportagem-galeria h2 {
-    color: var(--texto);
-}
-
-/* GALERIA NO CELULAR */
-
-@media (max-width: 600px) {
-    .reportagem-galeria {
-        margin: 40px 0;
-    }
-
-    .reportagem-galeria h2 {
-        font-size: 25px;
-    }
-
-    .galeria-imagens {
-        grid-template-columns: 1fr;
-        gap: 18px;
-    }
-
-    .galeria-imagens img {
-        height: 230px;
-    }
-}
-
-/* CORPO DO TEXTO */
+/* CORPO DO PROJETO */
 
 .reportagem-corpo {
     max-width: 760px;
@@ -195,6 +170,193 @@ body.dark .reportagem-galeria h2 {
     color: var(--texto-suave) !important;
 }
 
+/* =========================================
+   INSCRIÇÃO NO PROJETO
+========================================= */
+
+#projeto-inscricao {
+    max-width: 760px;
+    margin: 65px auto 35px;
+    padding: 35px;
+    border: 1px solid rgba(105, 150, 88, 0.25);
+    border-left: 5px solid var(--verde-medio);
+    border-radius: 16px;
+    background: var(--card-bg);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
+}
+
+#projeto-inscricao h2 {
+    margin: 0 0 12px;
+    color: var(--verde-escuro);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 28px;
+}
+
+#projeto-inscricao #inscricao-descricao {
+    margin: 0 0 22px;
+    color: var(--texto-suave);
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+#inscricao-mensagem {
+    margin-top: 18px;
+    color: var(--texto);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+/* BOTÕES */
+
+#projeto-inscricao .btn,
+#projeto-inscricao button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 46px;
+    padding: 12px 25px;
+    border: none;
+    border-radius: 9px;
+    background: var(--verde-escuro);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.25s ease, transform 0.25s ease;
+}
+
+#projeto-inscricao .btn:hover,
+#projeto-inscricao button:hover {
+    background: var(--verde-medio);
+    transform: translateY(-2px);
+}
+
+#projeto-inscricao button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* =========================================
+   SUGESTÕES DOS VOLUNTÁRIOS
+========================================= */
+
+#secao-sugestoes {
+    max-width: 760px;
+    margin: 35px auto 65px;
+    padding: 35px;
+    border: 1px solid rgba(105, 150, 88, 0.25);
+    border-radius: 16px;
+    background: var(--card-bg);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
+}
+
+#secao-sugestoes h2 {
+    margin: 0 0 12px;
+    color: var(--verde-escuro);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 28px;
+}
+
+#secao-sugestoes > p {
+    color: var(--texto-suave);
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+/* MENSAGENS */
+
+#mensagem-sugestoes {
+    margin: 18px 0;
+    color: var(--texto);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+#mensagem-sugestoes p {
+    margin: 0;
+    padding: 14px 16px;
+    border-left: 4px solid var(--verde-medio);
+    border-radius: 7px;
+    background: rgba(105, 150, 88, 0.12);
+}
+
+/* FORMULÁRIO */
+
+#form-sugestao {
+    display: flex;
+    flex-direction: column;
+    gap: 17px;
+    margin-top: 22px;
+}
+
+#form-sugestao label {
+    color: var(--texto);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+#form-sugestao input,
+#form-sugestao textarea {
+    width: 100%;
+    margin-top: 8px;
+    padding: 13px 15px;
+    border: 1px solid rgba(105, 150, 88, 0.35);
+    border-radius: 9px;
+    outline: none;
+    background: var(--bg);
+    color: var(--texto);
+    font-family: inherit;
+    font-size: 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#form-sugestao input:focus,
+#form-sugestao textarea:focus {
+    border-color: var(--verde-medio);
+    box-shadow: 0 0 0 3px rgba(105, 150, 88, 0.15);
+}
+
+#form-sugestao textarea {
+    min-height: 140px;
+    resize: vertical;
+}
+
+#form-sugestao button {
+    align-self: flex-start;
+    min-height: 46px;
+    padding: 12px 25px;
+    border: none;
+    border-radius: 9px;
+    background: var(--verde-escuro);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.25s ease, transform 0.25s ease;
+}
+
+#form-sugestao button:hover {
+    background: var(--verde-medio);
+    transform: translateY(-2px);
+}
+
+#form-sugestao button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* GARANTIR FUNCIONAMENTO DO ATRIBUTO HIDDEN */
+
+#projeto-inscricao[hidden],
+#btn-inscrever-projeto[hidden],
+#secao-sugestoes[hidden],
+#form-sugestao[hidden] {
+    display: none !important;
+}
+
 /* VOLTAR AOS PROJETOS */
 
 .reportagem-voltar {
@@ -207,7 +369,9 @@ body.dark .reportagem-galeria h2 {
     text-decoration: none;
 }
 
-/* TEMA ESCURO */
+/* =========================================
+   TEMA ESCURO
+========================================= */
 
 body.dark .reportagem-header h1,
 body.dark .reportagem-corpo h2,
@@ -215,11 +379,34 @@ body.dark .reportagem-corpo p {
     color: var(--texto);
 }
 
-body.dark .reportagem-imagem {
+body.dark .reportagem-galeria h2 {
+    color: var(--texto);
+}
+
+body.dark .reportagem-imagem,
+body.dark .galeria-imagens figure {
     background: var(--card-bg);
 }
 
-/* RESPONSIVIDADE */
+body.dark #projeto-inscricao h2,
+body.dark #secao-sugestoes h2 {
+    color: var(--verde-claro);
+}
+
+body.dark #form-sugestao input,
+body.dark #form-sugestao textarea {
+    background: var(--bg);
+    color: var(--texto);
+    border-color: rgba(107, 202, 113, 0.35);
+}
+
+body.dark #mensagem-sugestoes p {
+    background: rgba(107, 202, 113, 0.12);
+}
+
+/* =========================================
+   RESPONSIVIDADE
+========================================= */
 
 @media (max-width: 600px) {
     .reportagem-container {
@@ -242,7 +429,24 @@ body.dark .reportagem-imagem {
 
     .reportagem-imagem {
         margin: 30px 0;
-        border-radius: 5px;
+        border-radius: 8px;
+    }
+
+    .reportagem-galeria {
+        margin: 40px 0;
+    }
+
+    .reportagem-galeria h2 {
+        font-size: 25px;
+    }
+
+    .galeria-imagens {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .galeria-imagens img {
+        height: 230px;
     }
 
     .reportagem-corpo {
@@ -253,4 +457,186 @@ body.dark .reportagem-imagem {
     .reportagem-corpo h2 {
         font-size: 25px;
     }
+
+    #projeto-inscricao,
+    #secao-sugestoes {
+        margin: 35px auto;
+        padding: 24px 20px;
+        border-radius: 12px;
+    }
+
+    #projeto-inscricao h2,
+    #secao-sugestoes h2 {
+        font-size: 24px;
+    }
+
+    #projeto-inscricao .btn,
+    #projeto-inscricao button,
+    #form-sugestao button {
+        width: 100%;
+    }
+}
+
+/* Mensagem de sucesso das sugestões */
+.mensagem-sugestao-sucesso {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    margin-top: 15px;
+    background: #e8f7e9;
+    border: 1px solid #6bca71;
+    border-radius: 12px;
+    color: #225318;
+}
+
+.mensagem-sugestao-check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #6bca71;
+}
+
+.mensagem-sugestao-check svg {
+    width: 23px;
+    height: 23px;
+    fill: none;
+    stroke: white;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.mensagem-sugestao-sucesso p,
+.mensagem-sugestao-info p {
+    margin: 0;
+}
+
+.mensagem-sugestao-info {
+    padding: 14px;
+    margin-top: 15px;
+    border-radius: 10px;
+    background: var(--card-bg, #ffffff);
+}
+
+
+/* ===== MODAL DE SUCESSO DA SUGESTÃO ===== */
+
+.modal-sugestao-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.75);
+    animation: aparecerOverlaySugestao 0.25s ease;
+}
+
+.modal-sugestao {
+    width: 100%;
+    max-width: 420px;
+    padding: 35px 30px;
+    border-radius: 18px;
+    background: var(--card-bg, #ffffff);
+    color: var(--texto, #225318);
+    text-align: center;
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
+    animation: aparecerModalSugestao 0.3s ease;
+}
+
+.modal-sugestao-check {
+    width: 76px;
+    height: 76px;
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #6bca71;
+}
+
+.modal-sugestao-check svg {
+    width: 42px;
+    height: 42px;
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.modal-sugestao h2 {
+    margin: 0 0 12px;
+    color: #225318;
+    font-size: 25px;
+}
+
+.modal-sugestao p {
+    margin: 0 0 25px;
+    color: var(--texto, #333333);
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.btn-modal-sugestao {
+    min-width: 130px;
+    padding: 12px 25px;
+    border: none;
+    border-radius: 8px;
+    background: #225318;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+}
+
+.btn-modal-sugestao:hover {
+    background: #699658;
+    transform: translateY(-2px);
+}
+
+@keyframes aparecerOverlaySugestao {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes aparecerModalSugestao {
+    from {
+        opacity: 0;
+        transform: translateY(15px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Botão de edição de sugestão */
+.btn-editar-sugestao {
+    background-color: #225318;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.btn-editar-sugestao:hover {
+    background-color: #699658;
+    transform: translateY(-1px);
+}
+
+.btn-editar-sugestao:focus-visible {
+    outline: 3px solid #6bca71;
+    outline-offset: 3px;
 }

@@ -788,6 +788,151 @@ setTimeout(() => {
     const competenciasContainer = document.getElementById('perfil-competencias');
     const inscricoesContainer = document.getElementById('perfil-inscricoes');
 
+
+    // ==========================================
+// IDEIAS E SUGESTÕES POR PROJETO
+// ==========================================
+
+const secaoSugestoes = document.getElementById('secao-sugestoes');
+
+const listaFormulariosSugestoes = document.getElementById(
+  'lista-formularios-sugestoes'
+);
+
+function renderizarFormulariosSugestoes(inscricoes) {
+  if (!secaoSugestoes || !listaFormulariosSugestoes) return;
+
+  listaFormulariosSugestoes.replaceChildren();
+
+  // Mostrar somente projetos com inscrição aprovada
+  const projetosAprovados = inscricoes.filter(inscricao =>
+    (inscricao.status_inscricao || '').toLowerCase() === 'aprovada'
+  );
+
+  if (projetosAprovados.length === 0) {
+    secaoSugestoes.hidden = true;
+    return;
+  }
+
+  secaoSugestoes.hidden = false;
+
+  projetosAprovados.forEach(inscricao => {
+    const card = document.createElement('div');
+    card.className = 'form-group';
+
+    const tituloProjeto = document.createElement('h3');
+    tituloProjeto.textContent = inscricao.titulo || 'Projeto';
+
+    const formulario = document.createElement('form');
+    formulario.className = 'form-sugestao-projeto';
+
+    const grupoTitulo = document.createElement('div');
+    grupoTitulo.className = 'form-group';
+
+    const labelTitulo = document.createElement('label');
+    labelTitulo.textContent = 'Título da sugestão';
+
+    const campoTitulo = document.createElement('input');
+    campoTitulo.type = 'text';
+    campoTitulo.maxLength = 100;
+    campoTitulo.placeholder = 'Ex.: Nova ação de preservação';
+    campoTitulo.required = true;
+
+    labelTitulo.appendChild(campoTitulo);
+    grupoTitulo.appendChild(labelTitulo);
+
+    const grupoDescricao = document.createElement('div');
+    grupoDescricao.className = 'form-group';
+
+    const labelDescricao = document.createElement('label');
+    labelDescricao.textContent = 'Sua ideia ou sugestão';
+
+    const campoDescricao = document.createElement('textarea');
+    campoDescricao.rows = 5;
+    campoDescricao.maxLength = 1000;
+    campoDescricao.placeholder = 'Conte sua ideia ou sugestão...';
+    campoDescricao.required = true;
+
+    labelDescricao.appendChild(campoDescricao);
+    grupoDescricao.appendChild(labelDescricao);
+
+    const botao = document.createElement('button');
+    botao.type = 'submit';
+    botao.className = 'btn btn-primary register-submit';
+    botao.textContent = 'Enviar sugestão';
+
+    const mensagem = document.createElement('div');
+    mensagem.className = 'register-message';
+    mensagem.setAttribute('role', 'status');
+
+    formulario.append(
+      grupoTitulo,
+      grupoDescricao,
+      botao,
+      mensagem
+    );
+
+    card.append(tituloProjeto, formulario);
+    listaFormulariosSugestoes.appendChild(card);
+
+    formulario.addEventListener('submit', async function(event) {
+      event.preventDefault();
+
+      mensagem.textContent = '';
+      botao.disabled = true;
+      botao.textContent = 'Enviando...';
+
+      try {
+        const resposta = await fetch(
+          `${API_BASE_URL}/api/perfil/sugestoes`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              id_projeto: Number(inscricao.id_projeto),
+              titulo: campoTitulo.value.trim(),
+              descricao: campoDescricao.value.trim()
+            })
+          }
+        );
+
+        const resultado = await resposta.json();
+
+        if (resposta.status === 401) {
+          sessionStorage.removeItem('orbion-token');
+          sessionStorage.removeItem('orbion-id-voluntario');
+          window.location.href = 'login.html';
+          return;
+        }
+
+        if (!resposta.ok) {
+          throw new Error(
+            typeof resultado.detail === 'string'
+              ? resultado.detail
+              : 'Não foi possível enviar sua sugestão.'
+          );
+        }
+
+        formulario.reset();
+
+        mensagem.textContent = 'Sugestão enviada com sucesso!';
+        mensagem.style.color = '#699658';
+
+      } catch (erro) {
+        mensagem.textContent = erro.message;
+        mensagem.style.color = '#d9534f';
+        console.error('Erro ao enviar sugestão:', erro);
+
+      } finally {
+        botao.disabled = false;
+        botao.textContent = 'Enviar sugestão';
+      }
+    });
+  });
+}
     
 async function carregarPerfil() {
   if (!token) {
@@ -959,58 +1104,128 @@ async function carregarPerfil() {
 
         const inscricoes = await respostaInscricoes.json();
 
+        renderizarFormulariosSugestoes(inscricoes);
+
         inscricoesContainer.replaceChildren();
 
-        if (inscricoes.length === 0) {
-          const mensagem = document.createElement('p');
-          mensagem.textContent =
-            'Você ainda não possui inscrições em projetos.';
+if (inscricoes.length === 0) {
+  const mensagem = document.createElement('p');
+  mensagem.textContent =
+    'Você ainda não possui inscrições em projetos.';
 
-          inscricoesContainer.appendChild(mensagem);
+  inscricoesContainer.appendChild(mensagem);
 
-        } else {
-          inscricoes.forEach(inscricao => {
-            const card = document.createElement('div');
-            card.className = 'form-group';
+} else {
+  inscricoes.forEach((inscricao, index) => {
+    const titulo = inscricao.titulo || 'Projeto sem título';
+    const tituloNormalizado = titulo.toLowerCase();
 
-            const titulo = document.createElement('h3');
-            titulo.textContent = inscricao.titulo;
+    const banner = document.createElement('a');
+    banner.className = 'project-banner scroll-animate';
+    banner.href = `detalhes-projeto.html?id=${encodeURIComponent(inscricao.id_projeto)}`;
+    banner.setAttribute('aria-label', `Ver detalhes de ${titulo}`);
 
-            const descricao = document.createElement('p');
-            descricao.textContent = inscricao.descricao || '';
-
-            const status = document.createElement('p');
-            status.textContent =
-              `Status: ${inscricao.status_inscricao}`;
-
-            const data = document.createElement('p');
-            data.textContent =
-              `Inscrição realizada em: ${
-                new Date(inscricao.data_inscricao)
-                  .toLocaleDateString('pt-BR')
-              }`;
-
-            card.append(titulo, descricao, status, data);
-            inscricoesContainer.appendChild(card);
-          });
-        }
-
-      } catch (erroInscricoes) {
-        inscricoesContainer.textContent =
-          'Não foi possível carregar suas inscrições.';
-
-        console.error('Erro nas inscrições:', erroInscricoes);
-      }
+    if (index > 0) {
+      banner.classList.add('delay-100');
     }
 
-  } catch (erro) {
-    perfilMessage.textContent = erro.message;
-    perfilMessage.style.color = '#d93025';
-    console.error('Erro ao carregar perfil:', erro);
+    if (tituloNormalizado.includes('azul')) {
+      banner.classList.add('project-azul');
+    } else if (tituloNormalizado.includes('verde')) {
+      banner.classList.add('project-verde');
+    }
 
-  } finally {
-    perfilLoading.style.display = 'none';
-  }
+    let imagem = inscricao.imagem_url || inscricao.image_url;
+
+    if (!imagem && tituloNormalizado.includes('azul')) {
+      imagem = 'images/ocean.jpg';
+    } else if (!imagem && tituloNormalizado.includes('verde')) {
+      imagem = 'images/forest.jpg';
+    }
+
+    if (imagem) {
+      banner.style.backgroundImage =
+        `url("${imagem.replace(/["\\]/g, '')}")`;
+    }
+
+    const conteudo = document.createElement('div');
+    conteudo.className = 'project-banner-content';
+
+    const tituloElemento = document.createElement('h3');
+    tituloElemento.textContent = titulo;
+
+    conteudo.appendChild(tituloElemento);
+
+    const indicador = document.createElement('span');
+    indicador.className = 'inscricao-indicador';
+
+    const status = (inscricao.status_inscricao || '').toLowerCase();
+
+    if (status === 'aprovada') {
+      indicador.textContent = '✓';
+      indicador.classList.add('inscricao-aprovada');
+      indicador.setAttribute('aria-label', 'Inscrição aprovada');
+
+    } else if (status === 'recusada') {
+      indicador.textContent = '✕';
+      indicador.classList.add('inscricao-recusada');
+      indicador.setAttribute('aria-label', 'Inscrição recusada');
+
+    } else if (status === 'cancelada') {
+      indicador.textContent = '−';
+      indicador.classList.add('inscricao-cancelada');
+      indicador.setAttribute('aria-label', 'Inscrição cancelada');
+
+    } else {
+      indicador.textContent = '◷';
+      indicador.classList.add('inscricao-pendente');
+      indicador.setAttribute('aria-label', 'Aguardando aprovação');
+    }
+
+    banner.append(conteudo, indicador);
+    inscricoesContainer.appendChild(banner);
+  });
+
+  const observer = 'IntersectionObserver' in window
+    ? new IntersectionObserver((entradas) => {
+        entradas.forEach(entrada => {
+          if (entrada.isIntersecting) {
+            entrada.target.classList.add('visible');
+            observer.unobserve(entrada.target);
+          }
+        });
+      }, { threshold: 0.1 })
+    : null;
+
+  inscricoesContainer.querySelectorAll('.project-banner').forEach(banner => {
+    if (observer) {
+      observer.observe(banner);
+    } else {
+      banner.classList.add('visible');
+    }
+  });
+}
+
+} catch (erroInscricoes) {
+  inscricoesContainer.textContent =
+    'Não foi possível carregar suas inscrições.';
+
+    if (secaoSugestoes) {
+  secaoSugestoes.hidden = true;
+}
+
+  console.error('Erro nas inscrições:', erroInscricoes);
+}
+}
+
+} catch (erro) {
+  perfilMessage.textContent = erro.message;
+  perfilMessage.style.color = '#d93025';
+  console.error('Erro ao carregar perfil:', erro);
+
+} finally {
+  perfilLoading.style.display = 'none';
+}
 }
 
 

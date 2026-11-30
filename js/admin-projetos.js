@@ -242,7 +242,14 @@ campoGaleria.addEventListener("change", () => {
     // JANELAS PERSONALIZADAS
     // ==========================================
 
-    function abrirModal(tipo, titulo, mensagem, confirmacao = false) {
+    function abrirModal(
+    tipo,
+    titulo,
+    mensagem,
+    confirmacao = false,
+    textoConfirmar = "Excluir",
+    classeConfirmar = "admin-modal-btn-excluir"
+) {
 
         return new Promise(resolve => {
 
@@ -286,8 +293,8 @@ campoGaleria.addEventListener("change", () => {
 
                 const confirmar = document.createElement("button");
                 confirmar.type = "button";
-                confirmar.className = "admin-modal-btn-excluir";
-                confirmar.textContent = "Excluir";
+                confirmar.className = classeConfirmar;
+                confirmar.textContent = textoConfirmar;
                 confirmar.addEventListener("click", () => fechar(true));
 
                 botoes.append(cancelar, confirmar);
@@ -894,6 +901,400 @@ campoGaleria.value = "";
     // ==========================================
     // INICIALIZAÇÃO
     // ==========================================
+
+
+        // ==========================================
+    // GERENCIAMENTO DE INSCRIÇÕES
+    // ==========================================
+
+    const listaInscricoes = document.getElementById("lista-inscricoes");
+    const filtroInscricoes = document.getElementById("filtro-projeto-inscricoes");
+
+    async function carregarInscricoes() {
+
+        listaInscricoes.replaceChildren();
+
+        const carregando = document.createElement("div");
+        carregando.className = "admin-lista-loading";
+
+        const spinner = document.createElement("span");
+        spinner.className = "admin-loading";
+
+        const texto = document.createElement("span");
+        texto.textContent = "Carregando inscrições...";
+
+        carregando.append(spinner, texto);
+        listaInscricoes.appendChild(carregando);
+
+        try {
+
+            const parametro = filtroInscricoes.value
+                ? `?id_projeto=${encodeURIComponent(filtroInscricoes.value)}`
+                : "";
+
+            const inscricoes = await requisicaoAPI(
+                `/api/admin/inscricoes${parametro}`
+            );
+
+            listaInscricoes.replaceChildren();
+
+            if (inscricoes.length === 0) {
+                const mensagem = document.createElement("p");
+                mensagem.textContent = "Nenhuma inscrição encontrada.";
+                listaInscricoes.appendChild(mensagem);
+                return;
+            }
+
+            inscricoes.forEach(inscricao => {
+
+                const card = document.createElement("div");
+                card.className = "admin-projeto-card admin-inscricao-card";
+
+                const titulo = document.createElement("h3");
+                titulo.textContent = inscricao.nome_voluntario;
+
+                const projeto = document.createElement("p");
+                projeto.textContent = `Projeto: ${inscricao.titulo_projeto}`;
+
+                const email = document.createElement("p");
+                email.textContent = `E-mail: ${inscricao.email}`;
+
+                const telefone = document.createElement("p");
+                telefone.textContent = `Telefone: ${inscricao.telefone || "Não informado"}`;
+
+                const nascimento = document.createElement("p");
+                nascimento.textContent = `Nascimento: ${
+                    inscricao.data_nascimento
+                        ? new Date(inscricao.data_nascimento + "T00:00:00").toLocaleDateString("pt-BR")
+                        : "Não informado"
+                }`;
+
+                const data = document.createElement("p");
+                data.textContent = `Data da inscrição: ${
+                    new Date(inscricao.data_inscricao).toLocaleDateString("pt-BR")
+                }`;
+
+                const status = document.createElement("p");
+                status.textContent = `Status: ${inscricao.status_inscricao}`;
+                status.className = `admin-inscricao-status status-${inscricao.status_inscricao.toLowerCase()}`;
+
+                card.append(
+                    titulo,
+                    projeto,
+                    email,
+                    telefone,
+                    nascimento,
+                    data,
+                    status
+                );
+
+                if (inscricao.status_inscricao === "Pendente") {
+
+                    const botoes = document.createElement("div");
+                    botoes.className = "admin-inscricao-botoes";
+
+                    const aprovar = document.createElement("button");
+                    aprovar.type = "button";
+                    aprovar.textContent = "Aprovar";
+                    aprovar.className = "admin-inscricao-aprovar";
+
+                    aprovar.addEventListener("click", () => {
+                        alterarStatusInscricao(inscricao, "Aprovada", aprovar);
+                    });
+
+                    const recusar = document.createElement("button");
+                    recusar.type = "button";
+                    recusar.textContent = "Recusar";
+                    recusar.className = "admin-inscricao-recusar";
+
+                    recusar.addEventListener("click", () => {
+                        alterarStatusInscricao(inscricao, "Recusada", recusar);
+                    });
+
+                    botoes.append(aprovar, recusar);
+                    card.appendChild(botoes);
+                }
+
+                listaInscricoes.appendChild(card);
+            });
+
+        } catch (erro) {
+
+            listaInscricoes.replaceChildren();
+
+            const mensagem = document.createElement("p");
+            mensagem.textContent = erro.message;
+
+            listaInscricoes.appendChild(mensagem);
+        }
+    }
+
+    async function alterarStatusInscricao(inscricao, novoStatus, botao) {
+
+        if (operacaoEmAndamento) return;
+
+        const acao = novoStatus === "Aprovada" ? "aprovar" : "recusar";
+
+        const confirmar = await abrirModal(
+    "confirmacao",
+    `${novoStatus === "Aprovada" ? "Aprovar" : "Recusar"} inscrição?`,
+    `Deseja realmente ${acao} a inscrição de ${inscricao.nome_voluntario} no projeto "${inscricao.titulo_projeto}"?`,
+    true,
+    novoStatus === "Aprovada" ? "Aprovar" : "Recusar",
+    novoStatus === "Aprovada"
+        ? "admin-inscricao-aprovar"
+        : "admin-inscricao-recusar"
+);
+
+        if (!confirmar) return;
+
+        operacaoEmAndamento = true;
+
+        alterarLoading(
+            botao,
+            true,
+            novoStatus === "Aprovada" ? "Aprovar" : "Recusar",
+            "Processando..."
+        );
+
+        try {
+
+            const resultado = await requisicaoAPI(
+                `/api/admin/inscricoes/${inscricao.id_projeto}/${inscricao.id_voluntario}`,
+                {
+                    method: "PUT",
+                    body: JSON.stringify({
+                        status: novoStatus
+                    })
+                }
+            );
+
+            await carregarInscricoes();
+
+            await abrirModal(
+                "sucesso",
+                "Inscrição atualizada!",
+                resultado.mensagem
+            );
+
+        } catch (erro) {
+
+            await abrirModal(
+                "erro",
+                "Não foi possível atualizar",
+                erro.message
+            );
+
+            await carregarInscricoes();
+
+        } finally {
+
+            operacaoEmAndamento = false;
+        }
+    }
+
+    async function carregarFiltroProjetos() {
+
+        try {
+
+            const projetos = await requisicaoAPI("/api/projetos");
+
+            filtroInscricoes.replaceChildren();
+
+            const todos = document.createElement("option");
+            todos.value = "";
+            todos.textContent = "Todos os projetos";
+
+            filtroInscricoes.appendChild(todos);
+
+            projetos.forEach(projeto => {
+
+                const opcao = document.createElement("option");
+                opcao.value = projeto.id_projeto;
+                opcao.textContent = projeto.titulo;
+
+                filtroInscricoes.appendChild(opcao);
+            });
+
+        } catch (erro) {
+
+            console.error("Erro ao carregar filtro:", erro);
+        }
+    }
+
+    filtroInscricoes.addEventListener("change", carregarInscricoes);
+
+    // ==========================================
+// GERENCIAR SUGESTÕES DOS VOLUNTÁRIOS
+// ==========================================
+
+const listaSugestoes = document.getElementById("lista-sugestoes");
+const filtroSugestoes = document.getElementById("filtro-projeto-sugestoes");
+
+// Carregar projetos no filtro de sugestões
+async function carregarFiltroProjetosSugestoes() {
+    try {
+        const projetos = await requisicaoAPI("/api/projetos");
+
+        filtroSugestoes.innerHTML = '<option value="">Todos os projetos</option>';
+
+        projetos.forEach(projeto => {
+            const opcao = document.createElement("option");
+            opcao.value = projeto.id_projeto;
+            opcao.textContent = projeto.titulo;
+            filtroSugestoes.appendChild(opcao);
+        });
+
+    } catch (erro) {
+        console.error("Erro ao carregar filtro de sugestões:", erro);
+    }
+}
+
+// Carregar sugestões
+async function carregarSugestoes() {
+    try {
+        listaSugestoes.innerHTML = "<p>Carregando sugestões...</p>";
+
+        const projetoSelecionado = filtroSugestoes.value;
+        const parametro = projetoSelecionado
+            ? `?id_projeto=${projetoSelecionado}`
+            : "";
+
+        const sugestoes = await requisicaoAPI(
+            `/api/admin/sugestoes${parametro}`
+        );
+
+        listaSugestoes.innerHTML = "";
+
+        if (!sugestoes.length) {
+            listaSugestoes.innerHTML =
+                "<p>Nenhuma sugestão encontrada.</p>";
+            return;
+        }
+
+        sugestoes.forEach(sugestao => {
+            const card = document.createElement("div");
+            card.className = "admin-sugestao-card";
+
+            const titulo = document.createElement("h3");
+            titulo.textContent = sugestao.titulo;
+
+            const descricao = document.createElement("p");
+            descricao.textContent = sugestao.descricao;
+
+            const voluntario = document.createElement("p");
+            voluntario.textContent =
+                `Voluntário: ${sugestao.nome_voluntario}`;
+
+            const email = document.createElement("p");
+            email.textContent = `E-mail: ${sugestao.email}`;
+
+            const projeto = document.createElement("p");
+            projeto.textContent =
+                `Projeto: ${sugestao.titulo_projeto}`;
+
+            const data = document.createElement("p");
+            const dataFormatada = sugestao.data_envio
+                ? new Date(sugestao.data_envio).toLocaleString("pt-BR")
+                : "Não informada";
+
+            data.textContent = `Enviada em: ${dataFormatada}`;
+
+            const status = document.createElement("p");
+            status.className = "admin-sugestao-status";
+            status.textContent = sugestao.lida
+                ? "Status: Lida"
+                : "Status: Não lida";
+
+            status.classList.add(
+                sugestao.lida ? "lida" : "pendente"
+            );
+
+            card.append(
+                titulo,
+                descricao,
+                voluntario,
+                email,
+                projeto,
+                data,
+                status
+            );
+
+            if (!sugestao.lida) {
+                const botao = document.createElement("button");
+                botao.type = "button";
+                botao.className = "admin-sugestao-botao";
+                botao.textContent = "Marcar como lida";
+
+                botao.addEventListener("click", () => {
+                    marcarSugestaoComoLida(sugestao, botao);
+                });
+
+                card.appendChild(botao);
+            }
+
+            listaSugestoes.appendChild(card);
+        });
+
+    } catch (erro) {
+        console.error("Erro ao carregar sugestões:", erro);
+        listaSugestoes.innerHTML =
+            "<p>Não foi possível carregar as sugestões.</p>";
+    }
+}
+
+// Marcar sugestão como lida
+async function marcarSugestaoComoLida(sugestao, botao) {
+    const confirmar = await abrirModal(
+        "confirmacao",
+        "Marcar sugestão como lida?",
+        "Deseja confirmar que esta sugestão foi analisada?",
+        true,
+        "Marcar como lida",
+        "admin-modal-btn-principal"
+    );
+
+    if (!confirmar) return;
+
+    try {
+        botao.disabled = true;
+        botao.textContent = "Processando...";
+
+        const resposta = await requisicaoAPI(
+            `/api/admin/sugestoes/${sugestao.id_sugestao}/ler`,
+            { method: "PUT" }
+        );
+
+        await carregarSugestoes();
+
+        await abrirModal(
+            "sucesso",
+            "Sugestão analisada!",
+            resposta.mensagem || "A sugestão foi marcada como lida."
+        );
+
+    } catch (erro) {
+        botao.disabled = false;
+        botao.textContent = "Marcar como lida";
+
+        await abrirModal(
+            "erro",
+            "Não foi possível concluir",
+            erro.message || "Ocorreu um erro ao atualizar a sugestão."
+        );
+    }
+}
+
+// Evento do filtro
+filtroSugestoes.addEventListener("change", carregarSugestoes);
+
+// Inicializar sugestões
+carregarFiltroProjetosSugestoes().then(carregarSugestoes);
+
+
+    // Inicialização das inscrições
+    carregarFiltroProjetos().then(carregarInscricoes);
+
 
     carregarProjetos();
 

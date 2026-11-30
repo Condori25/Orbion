@@ -1548,3 +1548,252 @@ body.dark .register-section h2 {
         margin-right: 5px;
     }
 }
+
+/* ===== INDICADORES DE INSCRIÇÃO ===== */
+
+.inscricao-indicador {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 23px;
+    font-weight: bold;
+    background: var(--branco);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.inscricao-aprovada {
+    color: #218838;
+}
+
+.inscricao-recusada {
+    color: #d93025;
+}
+
+.inscricao-pendente {
+    color: #d69e00;
+}
+
+.inscricao-cancelada {
+    color: #777777;
+}
+
+/* ==========================================
+   GERENCIAMENTO DE INSCRIÇÕES
+========================================== */
+
+.admin-inscricao-card {
+    background: var(--card-bg, #ffffff);
+    border: 1px solid #d5e5d2;
+    border-left: 5px solid var(--verde-medio, #699658);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+}
+
+.admin-inscricao-card h3 {
+    color: var(--verde-escuro, #225318);
+    margin-bottom: 14px;
+}
+
+.admin-inscricao-card p {
+    margin: 9px 0;
+    line-height: 1.5;
+}
+
+.admin-inscricao-status {
+    display: inline-block;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 20px;
+    margin-top: 10px !important;
+    background: #fff3cd;
+    color: #856404;
+}
+
+.admin-inscricao-status.status-aprovada {
+    background: #d4edda;
+    color: #155724;
+}
+
+.admin-inscricao-status.status-recusada {
+    background: #f8d7da;
+    color: #842029;
+}
+
+.admin-inscricao-status.status-cancelada {
+    background: #e2e3e5;
+    color: #41464b;
+}
+
+.admin-inscricao-botoes {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+}
+
+.admin-inscricao-botoes button {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.admin-inscricao-aprovar {
+    background: var(--verde-medio, #699658);
+    color: #ffffff;
+}
+
+.admin-inscricao-aprovar:hover {
+    background: var(--verde-escuro, #225318);
+}
+
+.admin-inscricao-recusar {
+    background: #dc3545;
+    color: #ffffff;
+}
+
+.admin-inscricao-recusar:hover {
+    background: #b02a37;
+}
+
+.admin-inscricao-botoes button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.admin-inscricoes-filtros {
+    margin-bottom: 20px;
+}
+
+.admin-inscricoes-filtros select {
+    max-width: 100%;
+}
+
+@media (max-width: 600px) {
+    .admin-inscricao-card {
+        padding: 15px;
+    }
+
+    .admin-inscricao-botoes button {
+        flex: 1;
+    }
+}
+.admin-modal-btn-aprovar {
+    background: #699658;
+    color: #fff;
+}
+
+.admin-modal-btn-aprovar:hover {
+    background: #225318;
+}
+
+.admin-modal-btn-recusar {
+    background: #dc3545;
+    color: #fff;
+}
+
+.admin-modal-btn-recusar:hover {
+    background: #b02a37;
+}
+
+/* ==========================================
+   GERENCIAMENTO DE SUGESTÕES
+========================================== */
+
+.admin-sugestao-card {
+    background: var(--card-bg, #ffffff);
+    border: 1px solid rgba(105, 150, 88, 0.25);
+    border-left: 5px solid var(--verde-medio, #699658);
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.admin-sugestao-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.08);
+}
+
+.admin-sugestao-card h3 {
+    color: var(--verde-escuro, #225318);
+    font-size: 1.12rem;
+    margin-bottom: 12px;
+}
+
+.admin-sugestao-card p {
+    color: var(--texto, #225318);
+    line-height: 1.5;
+    margin: 7px 0;
+    overflow-wrap: anywhere;
+}
+
+.admin-sugestao-card p:nth-of-type(1) {
+    margin-bottom: 16px;
+}
+
+.admin-sugestao-status {
+    display: inline-block;
+    width: fit-content;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-top: 12px !important;
+}
+
+.admin-sugestao-status.lida {
+    background: #d4edda;
+    color: #155724;
+}
+
+.admin-sugestao-status.pendente {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.admin-sugestao-botao {
+    display: block;
+    margin-top: 16px;
+    padding: 11px 20px;
+    border: none;
+    border-radius: 8px;
+    background: var(--verde-escuro, #225318);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+}
+
+.admin-sugestao-botao:hover {
+    background: var(--verde-medio, #699658);
+    transform: translateY(-1px);
+}
+
+.admin-sugestao-botao:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+@media (max-width: 600px) {
+    .admin-sugestao-card {
+        padding: 16px;
+    }
+
+    .admin-sugestao-botao {
+        width: 100%;
+    }
+}

@@ -1368,6 +1368,109 @@ def atualizar_sugestao(
 
 
 # =====================================================
+# RELATÓRIOS ADMINISTRATIVOS DE VOLUNTÁRIOS
+# =====================================================
+
+@app.get("/api/admin/relatorios")
+def gerar_relatorios_voluntarios(
+    db: Session = Depends(get_db),
+    administrador=Depends(verificar_administrador)
+):
+    try:
+        # Total de voluntários ativos
+        total_voluntarios = db.execute(
+            text("""
+                SELECT COUNT(*)
+                FROM orbion_v2.voluntarios v
+                INNER JOIN orbion_v2.usuarios u
+                    ON u.id_usuario = v.id_usuario
+                WHERE u.ativo = TRUE
+            """)
+        ).scalar_one()
+
+        # Total de voluntários que possuem inscrição
+        total_participantes = db.execute(
+            text("""
+                SELECT COUNT(DISTINCT vp.id_voluntario)
+                FROM orbion_v2.voluntarios_projetos vp
+                INNER JOIN orbion_v2.voluntarios v
+                    ON v.id_voluntario = vp.id_voluntario
+                INNER JOIN orbion_v2.usuarios u
+                    ON u.id_usuario = v.id_usuario
+                WHERE u.ativo = TRUE
+            """)
+        ).scalar_one()
+
+        # Quantidade de inscrições por projeto e por status
+        resultado_projetos = db.execute(
+            text("""
+                SELECT
+                    p.id_projeto,
+                    p.titulo AS titulo_projeto,
+
+                    COUNT(vp.id_voluntario) AS total_inscricoes,
+
+                    COUNT(vp.id_voluntario)
+                        FILTER (WHERE vp.status = 'Pendente')
+                        AS pendentes,
+
+                    COUNT(vp.id_voluntario)
+                        FILTER (WHERE vp.status = 'Aprovada')
+                        AS aprovadas,
+
+                    COUNT(vp.id_voluntario)
+                        FILTER (WHERE vp.status = 'Recusada')
+                        AS recusadas,
+
+                    COUNT(DISTINCT vp.id_voluntario)
+                        FILTER (WHERE vp.status = 'Aprovada')
+                        AS voluntarios_aprovados
+
+                FROM orbion_v2.projetos p
+
+                LEFT JOIN orbion_v2.voluntarios_projetos vp
+                    ON vp.id_projeto = p.id_projeto
+
+                LEFT JOIN orbion_v2.voluntarios v
+                    ON v.id_voluntario = vp.id_voluntario
+
+                LEFT JOIN orbion_v2.usuarios u
+                    ON u.id_usuario = v.id_usuario
+                   AND u.ativo = TRUE
+
+                WHERE vp.id_voluntario IS NULL
+                   OR u.id_usuario IS NOT NULL
+
+                GROUP BY p.id_projeto, p.titulo
+                ORDER BY p.titulo
+            """)
+        ).mappings().all()
+
+        return {
+            "total_voluntarios": total_voluntarios,
+            "total_participantes": total_participantes,
+            "total_projetos": len(resultado_projetos),
+            "projetos": [
+                dict(projeto)
+                for projeto in resultado_projetos
+            ]
+        }
+
+    except Exception as erro:
+        print(
+            "Erro ao gerar relatórios de voluntários:",
+            repr(erro),
+            flush=True
+        )
+
+        raise HTTPException(
+            500,
+            "Erro ao gerar os relatórios de voluntários."
+        )
+
+
+
+# =====================================================
 # ADMINISTRAÇÃO DE INSCRIÇÕES
 # =====================================================
 
