@@ -353,6 +353,7 @@ def atualizar_projeto(
 
 
 
+
 @app.delete("/api/projetos/{id_projeto}")
 def excluir_projeto(
     id_projeto: int,
@@ -360,7 +361,7 @@ def excluir_projeto(
     administrador=Depends(verificar_administrador)
 ):
     try:
-        # Buscar a capa do projeto
+        # Verificar se o projeto existe e buscar sua capa
         projeto = db.execute(
             text("""
                 SELECT imagem_storage_path
@@ -372,11 +373,11 @@ def excluir_projeto(
 
         if not projeto:
             raise HTTPException(
-                404,
-                "Projeto não encontrado."
+                status_code=404,
+                detail="Projeto não encontrado."
             )
 
-        # Buscar os caminhos das imagens da galeria
+        # Buscar imagens da galeria
         imagens = db.execute(
             text("""
                 SELECT storage_path
@@ -395,19 +396,47 @@ def excluir_projeto(
         if projeto["imagem_storage_path"]:
             caminhos.append(projeto["imagem_storage_path"])
 
-        # Excluir arquivos do Storage
+        # Excluir arquivos do Supabase Storage
         if caminhos:
             if not supabase_admin:
                 raise HTTPException(
-                    500,
-                    "Storage do Supabase não configurado."
+                    status_code=500,
+                    detail="Storage do Supabase não configurado."
                 )
 
             supabase_admin.storage.from_(
                 SUPABASE_BUCKET
             ).remove(caminhos)
 
-        # Excluir projeto e registros relacionados
+        # Excluir inscrições vinculadas ao projeto
+        db.execute(
+            text("""
+                DELETE FROM orbion_v2.voluntarios_projetos
+                WHERE id_projeto = :id
+            """),
+            {"id": id_projeto}
+        )
+
+        # Excluir vínculos com categorias
+        db.execute(
+            text("""
+                DELETE FROM orbion_v2.projetos_categorias
+                WHERE id_projeto = :id
+            """),
+            {"id": id_projeto}
+        )
+
+        # Excluir vínculos com competências
+        db.execute(
+            text("""
+                DELETE FROM orbion_v2.projetos_competencias
+                WHERE id_projeto = :id
+            """),
+            {"id": id_projeto}
+        )
+
+        # Excluir o projeto
+        # Imagens e sugestões são removidas pelo CASCADE
         db.execute(
             text("""
                 DELETE FROM orbion_v2.projetos
@@ -419,7 +448,7 @@ def excluir_projeto(
         db.commit()
 
         return {
-            "mensagem": "Projeto e imagens excluídos com sucesso!",
+            "mensagem": "Projeto e seus registros relacionados foram excluídos com sucesso!",
             "id_projeto": id_projeto
         }
 
@@ -432,9 +461,10 @@ def excluir_projeto(
         print("Erro ao excluir projeto:", erro)
 
         raise HTTPException(
-            500,
-            "Erro interno ao excluir projeto."
+            status_code=500,
+            detail="Erro interno ao excluir projeto."
         )
+
 
 
 
