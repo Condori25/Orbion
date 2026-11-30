@@ -14,9 +14,6 @@
 
 <body class="admin-acesso-pendente">
 
-    <!-- TELA DE CARREGAMENTO -->
-    
-
     <!-- CABEÇALHO -->
     <header class="header">
 
@@ -76,8 +73,6 @@
 
             </div>
         </div>
-
-
 
     </header>
 
@@ -145,200 +140,247 @@
         <div class="admin-page-header">
 
             <span class="admin-breadcrumb">
-                Administração / Projetos
+                Administração / Painel
             </span>
 
-            <h1>Gerenciar Projetos</h1>
+            <h1>Painel Administrativo</h1>
 
             <p>
-                Cadastre, edite e acompanhe os projetos da Orbion.
+                Gerencie projetos, inscrições, relatórios e sugestões da Orbion.
             </p>
 
         </div>
 
         <section id="admin-projetos">
 
-            <!-- FORMULÁRIO -->
-            <div class="admin-form-container">
+            <!-- NAVEGAÇÃO ENTRE SEÇÕES -->
+            <nav class="admin-abas" aria-label="Seções administrativas">
 
-                <h2 id="form-titulo">Cadastrar novo projeto</h2>
+                <button type="button" class="admin-aba ativa" data-secao="secao-projetos">
+                    Projetos
+                </button>
 
-                <form id="form-projeto">
+                <button type="button" class="admin-aba" data-secao="secao-inscricoes">
+                    Inscrições
+                </button>
 
-                    <input type="hidden" id="id_projeto">
+                <button type="button" class="admin-aba" data-secao="secao-relatorios">
+                    Relatórios
+                </button>
 
-                    <label for="titulo">Título do projeto</label>
-                    <input type="text" id="titulo" required>
+                <button type="button" class="admin-aba" data-secao="secao-sugestoes">
+                    Sugestões
+                </button>
 
-                    <label for="descricao">Descrição</label>
-<textarea id="descricao" required></textarea>
+            </nav>
 
-<label for="localizacao">Localização do projeto</label>
-<input
-    type="text"
-    id="localizacao"
-    maxlength="255"
-    placeholder="Ex.: São Paulo - SP"
->
+            <!-- ====================================== -->
+            <!-- SEÇÃO: PROJETOS -->
+            <!-- ====================================== -->
+            <div class="admin-secao ativa" id="secao-projetos">
 
-                    <label for="data_inicio">Data de início</label>
-                    <input type="date" id="data_inicio" required>
+                <!-- FORMULÁRIO -->
+                <div class="admin-form-container">
 
-                    <label for="data_fim">Data de término</label>
-                    <input type="date" id="data_fim">
+                    <h2 id="form-titulo">Cadastrar novo projeto</h2>
 
-                    <label for="status">Status</label>
-                    <select id="status" required>
-                        <option value="Planejado">Planejado</option>
-                        <option value="Em andamento">Em andamento</option>
-                        <option value="Concluído">Concluído</option>
-                        <option value="Cancelado">Cancelado</option>
-                    </select>
+                    <form id="form-projeto">
 
-                    <label for="imagem_capa">Imagem de capa</label>
-<input
-    type="file"
-    id="imagem_capa"
-    accept="image/jpeg,image/png,image/webp"
->
+                        <input type="hidden" id="id_projeto">
 
-<div id="preview-capa"></div>
+                        <label for="titulo">Título do projeto</label>
+                        <input type="text" id="titulo" required>
 
-<label for="imagens-galeria">Imagens da galeria</label>
-<input
-    type="file"
-    id="imagens-galeria"
-    accept="image/jpeg,image/png,image/webp"
-    multiple
->
+                        <label for="descricao">Descrição</label>
+                        <textarea id="descricao" required></textarea>
 
-<div id="preview-galeria"></div>
+                        <label for="localizacao">Localização do projeto</label>
+                        <input
+                            type="text"
+                            id="localizacao"
+                            maxlength="255"
+                            placeholder="Ex.: São Paulo - SP"
+                        >
 
-<div id="galeria-existente"></div>
+                        <label for="data_inicio">Data de início</label>
+                        <input type="date" id="data_inicio" required>
 
-                    <label for="objetivos">Objetivos</label>
-                    <textarea id="objetivos"></textarea>
+                        <label for="data_fim">Data de término</label>
+                        <input type="date" id="data_fim">
 
-                    <label for="publico_alvo">Público-alvo</label>
-                    <textarea id="publico_alvo"></textarea>
+                        <label for="status">Status</label>
+                        <select id="status" required>
+                            <option value="Planejado">Planejado</option>
+                            <option value="Em andamento">Em andamento</option>
+                            <option value="Concluído">Concluído</option>
+                            <option value="Cancelado">Cancelado</option>
+                        </select>
 
-                    <label for="metodologia">Metodologia</label>
-                    <textarea id="metodologia"></textarea>
+                        <label for="imagem_capa">Imagem de capa</label>
+                        <input
+                            type="file"
+                            id="imagem_capa"
+                            accept="image/jpeg,image/png,image/webp"
+                        >
 
-                    <label for="resultados_esperados">Resultados esperados</label>
-                    <textarea id="resultados_esperados"></textarea>
+                        <div id="preview-capa"></div>
 
-                    <div class="admin-form-botoes">
+                        <label for="imagens-galeria">Imagens da galeria</label>
+                        <input
+                            type="file"
+                            id="imagens-galeria"
+                            accept="image/jpeg,image/png,image/webp"
+                            multiple
+                        >
 
-                        <button type="submit" id="btn-salvar">
-                            Salvar projeto
-                        </button>
+                        <div id="preview-galeria"></div>
 
-                        <button type="button" id="btn-cancelar" hidden>
-                            Cancelar edição
-                        </button>
+                        <div id="galeria-existente"></div>
+
+                        <label for="objetivos">Objetivos</label>
+                        <textarea id="objetivos"></textarea>
+
+                        <label for="publico_alvo">Público-alvo</label>
+                        <textarea id="publico_alvo"></textarea>
+
+                        <label for="metodologia">Metodologia</label>
+                        <textarea id="metodologia"></textarea>
+
+                        <label for="resultados_esperados">Resultados esperados</label>
+                        <textarea id="resultados_esperados"></textarea>
+
+                        <div class="admin-form-botoes">
+
+                            <button type="submit" id="btn-salvar">
+                                Salvar projeto
+                            </button>
+
+                            <button type="button" id="btn-cancelar" hidden>
+                                Cancelar edição
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+                <!-- LISTAGEM DE PROJETOS -->
+                <div class="admin-lista-container">
+
+                    <div class="admin-lista-header">
+                        <h2>Projetos cadastrados</h2>
+                        <p>Gerencie os projetos registrados na Orbion.</p>
+                    </div>
+
+                    <div id="lista-projetos"></div>
+
+                </div>
+
+            </div>
+
+            <!-- ====================================== -->
+            <!-- SEÇÃO: INSCRIÇÕES -->
+            <!-- ====================================== -->
+            <div class="admin-secao" id="secao-inscricoes">
+
+                <div class="admin-lista-container" id="admin-inscricoes">
+
+                    <div class="admin-lista-header">
+                        <h2>Gerenciar inscrições</h2>
+                        <p>Consulte os voluntários inscritos e analise suas solicitações.</p>
+                    </div>
+
+                    <div class="admin-inscricoes-filtros">
+
+                        <label for="filtro-projeto-inscricoes">
+                            Filtrar por projeto
+                        </label>
+
+                        <select id="filtro-projeto-inscricoes">
+                            <option value="">Todos os projetos</option>
+                        </select>
 
                     </div>
 
-                </form>
+                    <div id="lista-inscricoes">
+                        <p>Carregando inscrições...</p>
+                    </div>
 
-            </div>
-
-            <!-- LISTAGEM -->
-            <div class="admin-lista-container">
-
-                <div class="admin-lista-header">
-                    <h2>Projetos cadastrados</h2>
-                    <p>Gerencie os projetos registrados na Orbion.</p>
                 </div>
 
-                <div id="lista-projetos"></div>
+            </div>
+
+            <!-- ====================================== -->
+            <!-- SEÇÃO: RELATÓRIOS -->
+            <!-- ====================================== -->
+            <div class="admin-secao" id="secao-relatorios">
+
+                <div class="admin-lista-container" id="admin-relatorios">
+
+                    <div class="admin-lista-header">
+                        <h2>Relatórios de voluntários</h2>
+                        <p>Acompanhe os dados gerais de voluntariado e a participação nos projetos.</p>
+                    </div>
+
+                    <div class="relatorios-resumo">
+
+                        <div class="relatorio-card">
+                            <h3>Voluntários cadastrados</h3>
+                            <strong id="relatorio-total-voluntarios">—</strong>
+                        </div>
+
+                        <div class="relatorio-card">
+                            <h3>Voluntários inscritos</h3>
+                            <strong id="relatorio-total-participantes">—</strong>
+                        </div>
+
+                        <div class="relatorio-card">
+                            <h3>Projetos cadastrados</h3>
+                            <strong id="relatorio-total-projetos">—</strong>
+                        </div>
+
+                    </div>
+
+                    <div id="relatorio-projetos">
+                        <p>Carregando relatórios...</p>
+                    </div>
+
+                </div>
 
             </div>
 
-            <!-- GERENCIAMENTO DE INSCRIÇÕES -->
-<div class="admin-lista-container" id="admin-inscricoes">
+            <!-- ====================================== -->
+            <!-- SEÇÃO: SUGESTÕES -->
+            <!-- ====================================== -->
+            <div class="admin-secao" id="secao-sugestoes">
 
-    <div class="admin-lista-header">
-        <h2>Gerenciar inscrições</h2>
-        <p>Consulte os voluntários inscritos e analise suas solicitações.</p>
-    </div>
+                <div class="admin-lista-container" id="admin-sugestoes">
 
-    <div class="admin-inscricoes-filtros">
-        <label for="filtro-projeto-inscricoes">
-            Filtrar por projeto
-        </label>
+                    <div class="admin-lista-header">
+                        <h2>Ideias e sugestões</h2>
+                        <p>Consulte e acompanhe as sugestões enviadas pelos voluntários.</p>
+                    </div>
 
-        <select id="filtro-projeto-inscricoes">
-            <option value="">Todos os projetos</option>
-        </select>
-    </div>
+                    <div class="admin-inscricoes-filtros">
 
-    <div id="lista-inscricoes">
-        <p>Carregando inscrições...</p>
-    </div>
+                        <label for="filtro-projeto-sugestoes">
+                            Filtrar por projeto
+                        </label>
 
-</div>
+                        <select id="filtro-projeto-sugestoes">
+                            <option value="">Todos os projetos</option>
+                        </select>
 
+                    </div>
 
-<!-- RELATÓRIOS DE VOLUNTÁRIOS -->
-<div class="admin-lista-container" id="admin-relatorios">
+                    <div id="lista-sugestoes">
+                        <p>Carregando sugestões...</p>
+                    </div>
 
-    <div class="admin-lista-header">
-        <h2>Relatórios de voluntários</h2>
-        <p>Acompanhe os dados gerais de voluntariado e a participação nos projetos.</p>
-    </div>
+                </div>
 
-    <div class="relatorios-resumo">
-
-        <div class="relatorio-card">
-            <h3>Voluntários cadastrados</h3>
-            <strong id="relatorio-total-voluntarios">—</strong>
-        </div>
-
-        <div class="relatorio-card">
-            <h3>Voluntários inscritos</h3>
-            <strong id="relatorio-total-participantes">—</strong>
-        </div>
-
-        <div class="relatorio-card">
-            <h3>Projetos cadastrados</h3>
-            <strong id="relatorio-total-projetos">—</strong>
-        </div>
-
-    </div>
-
-    <div id="relatorio-projetos">
-        <p>Carregando relatórios...</p>
-    </div>
-
-</div>
-
-
-<!-- GERENCIAMENTO DE SUGESTÕES -->
-<div class="admin-lista-container" id="admin-sugestoes">
-
-    <div class="admin-lista-header">
-        <h2>Ideias e sugestões</h2>
-        <p>Consulte e acompanhe as sugestões enviadas pelos voluntários.</p>
-    </div>
-
-    <div class="admin-inscricoes-filtros">
-        <label for="filtro-projeto-sugestoes">
-            Filtrar por projeto
-        </label>
-
-        <select id="filtro-projeto-sugestoes">
-            <option value="">Todos os projetos</option>
-        </select>
-    </div>
-
-    <div id="lista-sugestoes">
-        <p>Carregando sugestões...</p>
-    </div>
-
-</div>
-
+            </div>
 
         </section>
 

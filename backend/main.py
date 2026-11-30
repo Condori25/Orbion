@@ -263,7 +263,14 @@ def cadastrar_projeto(
                 )
                 RETURNING id_projeto
             """),
-            dados.model_dump()
+            {
+    **dados.model_dump(),
+    "status": (
+        "Concluido"
+        if dados.status == "Concluído"
+        else dados.status
+    )
+}
         )
 
         id_projeto = resultado.scalar_one()
@@ -315,6 +322,11 @@ def atualizar_projeto(
             """),
             {
                 **dados.model_dump(),
+                "status": (
+                    "Concluido"
+                    if dados.status == "Concluído"
+                    else dados.status
+                ),
                 "id_projeto": id_projeto
             }
         )
@@ -341,7 +353,11 @@ def atualizar_projeto(
     except Exception as erro:
         db.rollback()
 
-        print("ERRO AO ATUALIZAR PROJETO:", repr(erro), flush=True)
+        print(
+            "ERRO AO ATUALIZAR PROJETO:",
+            repr(erro),
+            flush=True
+        )
 
         import traceback
         traceback.print_exc()
@@ -350,7 +366,6 @@ def atualizar_projeto(
             500,
             "Erro interno ao atualizar projeto."
         )
-
 
 
 

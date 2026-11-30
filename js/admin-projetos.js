@@ -318,6 +318,68 @@ campoGaleria.addEventListener("change", () => {
                 grid-template-columns: 1fr;
             }
         }
+
+
+/* ==========================================
+ABAS DO PAINEL ADMINISTRATIVO
+========================================== */
+
+.admin-abas {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 10px;
+ margin: 25px 0;
+ padding-bottom: 12px;
+ border-bottom: 1px solid #ddd;
+}
+
+.admin-aba {
+ border: 1px solid #d7e9d4;
+ background: #f1f8f0;
+ color: #225318;
+ padding: 12px 20px;
+ border-radius: 8px;
+ font-size: 15px;
+ font-weight: 600;
+ cursor: pointer;
+ transition: .2s ease;
+}
+
+.admin-aba:hover {
+ background: #dcefd9;
+ border-color: #699658;
+}
+
+.admin-aba.ativa {
+ background: #225318;
+ color: #fff;
+ border-color: #225318;
+}
+
+.admin-secao {
+ display: none;
+}
+
+.admin-secao.ativa {
+ display: block;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 600px) {
+ .admin-abas {
+     display: grid;
+     grid-template-columns: repeat(2, minmax(0, 1fr));
+     gap: 8px;
+ }
+
+ .admin-aba {
+     padding: 11px 8px;
+     font-size: 14px;
+ }
+}
+
+
     `;
 
     document.head.appendChild(estilos);
@@ -1481,11 +1543,41 @@ filtroSugestoes.addEventListener("change", carregarSugestoes);
 carregarFiltroProjetosSugestoes().then(carregarSugestoes);
 
 
-    // Inicialização das inscrições
-    carregarFiltroProjetos().then(carregarInscricoes);
+// ==========================================
+// NAVEGAÇÃO ENTRE AS ABAS ADMINISTRATIVAS
+// ==========================================
+
+const abasAdmin = document.querySelectorAll(".admin-aba");
+const secoesAdmin = document.querySelectorAll(".admin-secao");
+
+abasAdmin.forEach(aba => {
+    aba.addEventListener("click", () => {
+
+        const secaoSelecionada = aba.dataset.secao;
+
+        abasAdmin.forEach(item => {
+            item.classList.remove("ativa");
+        });
+
+        secoesAdmin.forEach(secao => {
+            secao.classList.remove("ativa");
+        });
+
+        aba.classList.add("ativa");
+
+        const secao = document.getElementById(secaoSelecionada);
+
+        if (secao) {
+            secao.classList.add("ativa");
+        }
+    });
+});
 
 
-    carregarProjetos();
-    carregarRelatorios();
+// Inicialização das inscrições
+carregarFiltroProjetos().then(carregarInscricoes);
+
+carregarProjetos();
+carregarRelatorios();
 
 });

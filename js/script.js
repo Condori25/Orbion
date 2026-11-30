@@ -753,7 +753,8 @@ window.location.href = 'login.html';
           resultado.id_voluntario
         );
 
-        window.location.href = 'perfil.html';
+        // Redirecionar todos os usuários para a página inicial
+window.location.href = 'index.html';
 
       } catch (erro) {
         loginMessage.textContent = erro.message;
