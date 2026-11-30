@@ -1477,6 +1477,78 @@ def listar_sugestoes_admin(
             "Erro ao consultar as sugestões."
         )
 
+@app.put("/api/admin/sugestoes/{id_sugestao}/ler")
+def marcar_sugestao_como_lida(
+    id_sugestao: int,
+    db: Session = Depends(get_db),
+    administrador=Depends(verificar_administrador)
+):
+    try:
+        resultado = db.execute(
+            text("""
+                UPDATE orbion_v2.sugestoes_voluntarios
+                SET
+                    lida = TRUE,
+                    lida_por_admin = :id_admin,
+                    data_leitura = NOW()
+                WHERE id_sugestao = :id_sugestao
+                  AND lida = FALSE
+                RETURNING
+                    id_sugestao,
+                    lida,
+                    lida_por_admin,
+                    data_leitura
+            """),
+            {
+                "id_sugestao": id_sugestao,
+                "id_admin": administrador["id_usuario"]
+            }
+        ).mappings().first()
+
+        if resultado is None:
+            sugestao = db.execute(
+                text("""
+                    SELECT id_sugestao, lida
+                    FROM orbion_v2.sugestoes_voluntarios
+                    WHERE id_sugestao = :id_sugestao
+                """),
+                {"id_sugestao": id_sugestao}
+            ).mappings().first()
+
+            if sugestao is None:
+                raise HTTPException(
+                    404,
+                    "Sugestão não encontrada."
+                )
+
+            raise HTTPException(
+                409,
+                "Esta sugestão já foi marcada como lida."
+            )
+
+        db.commit()
+
+        return {
+            "mensagem": "Sugestão marcada como lida!",
+            "id_sugestao": resultado["id_sugestao"],
+            "lida": resultado["lida"],
+            "lida_por_admin": resultado["lida_por_admin"],
+            "data_leitura": resultado["data_leitura"]
+        }
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception as erro:
+        db.rollback()
+        print("Erro ao marcar sugestão como lida:", repr(erro))
+
+        raise HTTPException(
+            500,
+            "Erro ao marcar sugestão como lida."
+        )        
+
 
 @app.put("/api/admin/inscricoes/{id_projeto}/{id_voluntario}")
 def atualizar_status_inscricao(
