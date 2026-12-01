@@ -1543,6 +1543,109 @@ filtroSugestoes.addEventListener("change", carregarSugestoes);
 carregarFiltroProjetosSugestoes().then(carregarSugestoes);
 
 
+
+// ==========================================
+// MENSAGENS DE CONTATO
+// ==========================================
+
+const listaMensagens = document.getElementById("lista-mensagens");
+
+async function carregarMensagens() {
+
+    if (!listaMensagens) return;
+
+    listaMensagens.replaceChildren();
+
+    const carregando = document.createElement("div");
+    carregando.className = "admin-lista-loading";
+
+    const spinner = document.createElement("span");
+    spinner.className = "admin-loading";
+
+    const texto = document.createElement("span");
+    texto.textContent = "Carregando mensagens...";
+
+    carregando.append(spinner, texto);
+    listaMensagens.appendChild(carregando);
+
+    try {
+
+        const mensagens = await requisicaoAPI("/api/admin/contatos");
+
+        listaMensagens.replaceChildren();
+
+        if (!mensagens.length) {
+            const vazio = document.createElement("p");
+            vazio.textContent = "Nenhuma mensagem recebida até o momento.";
+            listaMensagens.appendChild(vazio);
+            return;
+        }
+
+        mensagens.forEach(mensagem => {
+
+            const card = document.createElement("div");
+            card.className = "admin-projeto-card admin-mensagem-card";
+
+            const titulo = document.createElement("h3");
+            titulo.textContent = mensagem.assunto || "Sem assunto";
+
+            const nome = document.createElement("p");
+            nome.textContent = `Nome: ${mensagem.nome}`;
+
+            const email = document.createElement("p");
+            email.textContent = `E-mail: ${mensagem.email}`;
+
+            const conteudo = document.createElement("p");
+            conteudo.textContent = `Mensagem: ${mensagem.mensagem}`;
+
+            const data = document.createElement("p");
+            data.textContent = `Recebida em: ${
+                mensagem.criado_em
+                    ? new Date(mensagem.criado_em).toLocaleString("pt-BR")
+                    : "Data não informada"
+            }`;
+
+            const status = document.createElement("p");
+            status.textContent = `Status: ${mensagem.status || "Não informado"}`;
+
+            status.className = "admin-inscricao-status";
+
+            card.append(
+                titulo,
+                nome,
+                email,
+                conteudo,
+                data,
+                status
+            );
+
+            listaMensagens.appendChild(card);
+        });
+
+    } catch (erro) {
+
+        listaMensagens.replaceChildren();
+
+        const mensagemErro = document.createElement("p");
+        mensagemErro.textContent =
+            "Não foi possível carregar as mensagens: " + erro.message;
+
+        listaMensagens.appendChild(mensagemErro);
+
+        console.error("Erro ao carregar mensagens:", erro);
+    }
+}
+
+// Carregar ao abrir a aba Mensagens
+const abaMensagens = document.querySelector(
+    '.admin-aba[data-secao="secao-mensagens"]'
+);
+
+if (abaMensagens) {
+    abaMensagens.addEventListener("click", carregarMensagens);
+}
+
+
 // ==========================================
 // NAVEGAÇÃO ENTRE AS ABAS ADMINISTRATIVAS
 // ==========================================
@@ -1579,5 +1682,6 @@ carregarFiltroProjetos().then(carregarInscricoes);
 
 carregarProjetos();
 carregarRelatorios();
+carregarMensagens();
 
 });
